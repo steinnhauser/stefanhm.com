@@ -1,6 +1,8 @@
 /* stefanhm.com: paper-white, typography first, details borrowed from a
    drawing sheet (hairline rules, monospaced labels, a title-block row of
-   facts). One sans and one mono, both IBM Plex, self-hosted. */
+   facts) and from lighting design (an isolux plot in the hero, the
+   career timeline as a cable run). One sans and one mono, both IBM Plex,
+   self-hosted. Motion lives in main.js and stops for reduced motion. */
 
 @font-face {
   font-family: "Plex Sans";
@@ -36,6 +38,7 @@
 
   --gutter: clamp(1.25rem, 4vw, 3rem);
   --label: 12rem;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 * {
@@ -50,6 +53,7 @@ html {
 
 body {
   margin: 0;
+  overflow-x: clip;
   background: var(--paper);
   color: var(--ink);
   font: 400 1rem/1.6 var(--sans);
@@ -93,6 +97,7 @@ dd {
 /* Monospaced labels share one style. */
 .top nav a,
 .eyebrow,
+.key,
 .facts dt,
 .num,
 .when,
@@ -109,7 +114,7 @@ dd {
   position: sticky;
   top: 0;
   z-index: 10;
-  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  background: color-mix(in srgb, var(--paper) 86%, transparent);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--rule);
@@ -121,6 +126,18 @@ dd {
   justify-content: space-between;
   gap: 2rem;
   height: 3.75rem;
+}
+
+/* Scroll position as a thin line of light along the header's edge. */
+.progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
 }
 
 .mark {
@@ -148,7 +165,43 @@ dd {
 /* Hero */
 
 .hero {
-  padding: clamp(5rem, 14vw, 10rem) 0 clamp(4rem, 8vw, 6rem);
+  padding-bottom: clamp(4rem, 8vw, 6rem);
+}
+
+.hero-intro {
+  position: relative;
+  padding: clamp(5rem, 13vw, 9.5rem) 0 clamp(2.5rem, 5vw, 3.5rem);
+}
+
+.hero-intro > :not(.isolux) {
+  position: relative; /* above the canvas */
+  animation: rise 1s var(--ease) both;
+}
+
+.hero-intro > :nth-child(3) {
+  animation-delay: 0.08s;
+}
+
+.hero-intro > :nth-child(4) {
+  animation-delay: 0.16s;
+}
+
+.hero-intro > :nth-child(5) {
+  animation-delay: 0.9s;
+}
+
+/* The isolux plot spans the full window width behind the intro and is
+   faded out towards the text with a radial mask. */
+.isolux {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 50vw);
+  width: 100vw;
+  height: 100%;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(closest-side at 73% 50%, #000 55%, transparent 100%);
+  mask-image: radial-gradient(closest-side at 73% 50%, #000 55%, transparent 100%);
 }
 
 .eyebrow {
@@ -164,6 +217,7 @@ dd {
   margin-right: 0.75rem;
   border-radius: 50%;
   background: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
   vertical-align: 0.05em;
 }
 
@@ -188,12 +242,37 @@ h1 {
   color: var(--ink-2);
 }
 
+/* The legend of the isolux plot, like the key on a lighting drawing. */
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.25rem 1rem;
+  margin-top: clamp(2.5rem, 6vw, 4rem);
+  font-size: 0.6875rem;
+  color: var(--ink-3);
+  /* A paper halo keeps the key legible where contour lines pass behind. */
+  text-shadow:
+    0 0 4px var(--paper),
+    0 0 4px var(--paper),
+    0 0 8px var(--paper);
+}
+
+.key span:first-child {
+  margin-right: 0.5rem;
+  color: var(--ink-2);
+}
+
+.key-accent {
+  color: var(--accent);
+}
+
 /* The facts row reads like the title block of a drawing. */
 .facts {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  margin-top: clamp(3.5rem, 8vw, 6rem);
   border-top: 1px solid var(--ink);
+  animation: rise 1s 0.3s var(--ease) both;
 }
 
 .facts > div {
@@ -245,29 +324,81 @@ h1 {
   max-width: 34rem;
 }
 
-/* Timeline entries */
+/* Timeline entries, threaded on a wire like a cable run. main.js sets
+   --fill (how far the wire to the next node is lit) and .lit. */
 
 .entries {
+  --date: 8.5rem;
+  --gap: 2.5rem;
+  --node: calc(var(--date) + var(--gap) / 2);
+  --node-y: 0.85rem;
   list-style: none;
 }
 
 .entries li {
+  --fill: 0;
+  position: relative;
   display: grid;
-  grid-template-columns: 9rem 1fr;
-  gap: 1.5rem;
-  padding: 1.5rem 0;
-  border-top: 1px solid var(--rule);
+  grid-template-columns: var(--date) 1fr;
+  gap: 0 var(--gap);
+  padding-bottom: 2.5rem;
 }
 
-.entries li:first-child {
-  border-top: 0;
-  padding-top: 0;
+.entries li:last-child {
+  padding-bottom: 0;
+}
+
+/* The wire from this node to the next. */
+.entries li::before {
+  content: "";
+  position: absolute;
+  left: var(--node);
+  top: var(--node-y);
+  bottom: calc(-1 * var(--node-y));
+  width: 1px;
+  background:
+    linear-gradient(var(--accent), var(--accent)) top / 1px calc(var(--fill) * 100%) no-repeat,
+    var(--rule);
+}
+
+.entries li:last-child::before {
+  display: none;
+}
+
+/* The node. */
+.entries li::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--node) - 4px);
+  top: calc(var(--node-y) - 4px);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid var(--ink-3);
+  background: var(--paper);
+  transition:
+    background 0.5s,
+    border-color 0.5s,
+    box-shadow 0.8s;
+}
+
+.entries li.lit::after {
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent),
+    0 0 18px 2px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
 .when {
   color: var(--ink-3);
   padding-top: 0.2rem;
   white-space: nowrap;
+  transition: color 0.5s;
+}
+
+.entries li.lit .when {
+  color: var(--ink-2);
 }
 
 .entries h3 {
@@ -291,15 +422,24 @@ h1 {
 /* Contact */
 
 .contact {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.contact a {
   font-size: clamp(1.375rem, 3.2vw, 2.25rem);
   letter-spacing: -0.02em;
+  line-height: 1.3;
   text-decoration: none;
   background: linear-gradient(var(--accent), var(--accent)) 0 100% / 0 1px no-repeat;
-  transition: background-size 0.3s ease;
+  transition: background-size 0.4s var(--ease);
   overflow-wrap: anywhere;
 }
 
-.contact:hover {
+.contact a:hover,
+.contact a:focus-visible {
   background-size: 100% 1px;
 }
 
@@ -322,6 +462,41 @@ h1 {
   flex-direction: column;
   justify-content: center;
   gap: 1.5rem;
+}
+
+/* Motion */
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity 0.9s var(--ease),
+    transform 0.9s var(--ease);
+}
+
+.reveal.in {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 /* Small screens */
@@ -348,6 +523,12 @@ h1 {
   .section-head {
     position: static;
   }
+
+  .isolux {
+    opacity: 0.6;
+    -webkit-mask-image: linear-gradient(#000 25%, transparent 85%);
+    mask-image: linear-gradient(#000 25%, transparent 85%);
+  }
 }
 
 @media (max-width: 36rem) {
@@ -355,19 +536,23 @@ h1 {
     display: none;
   }
 
+  .entries {
+    --node: 4px;
+    --node-y: 0.6rem;
+  }
+
   .entries li {
     grid-template-columns: 1fr;
     gap: 0.25rem;
+    padding-left: 1.75rem;
   }
 
   .where {
     display: block;
     margin-left: 0;
   }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
+  .key {
+    justify-content: flex-start;
   }
 }

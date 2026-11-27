@@ -11,6 +11,7 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="/fonts/plex-sans.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/style.css" />
+    <script src="/main.js" defer></script>
   </head>
   <body>
     <header class="top">
@@ -23,16 +24,24 @@
           <a href="#samband">Samband</a>
         </nav>
       </div>
+      <span class="progress" aria-hidden="true"></span>
     </header>
 
     <main class="wrap">
       <section class="hero">
-        <p class="eyebrow">Rafhönnun<span class="sep">/</span>Lýsingarráðgjöf</p>
-        <h1>Stefán Hauser Magnússon</h1>
-        <p class="lede">
-          Rafiðnfræðingur og löggiltur rafvirkjameistari. Hannar raflagnir og
-          veitir lýsingarráðgjöf hjá LX teiknistofu.
-        </p>
+        <div class="hero-intro">
+          <canvas class="isolux" aria-hidden="true"></canvas>
+          <p class="eyebrow">Rafhönnun<span class="sep">/</span>Lýsingarráðgjöf</p>
+          <h1>Stefán Hauser Magnússon</h1>
+          <p class="lede">
+            Rafiðnfræðingur og löggiltur rafvirkjameistari. Hannar raflagnir og
+            veitir lýsingarráðgjöf hjá LX teiknistofu.
+          </p>
+          <p class="key" aria-hidden="true">
+            <span>Lýsing, lx</span>
+            <span>25</span><span>50</span><span>100</span><span>150</span><span>200</span><span>300</span><span class="key-accent">400</span><span>500</span><span>600</span><span>750</span><span>900</span>
+          </p>
+        </div>
 
         <dl class="facts">
           <div>
@@ -41,7 +50,7 @@
           </div>
           <div>
             <dt>Löggilding</dt>
-            <dd>Rafverktaki, B-flokkur (IS)<br />El-installatør (DK)</dd>
+            <dd>Rafverktaki, B&#8209;flokkur (IS)<br />El-installatør (DK)</dd>
           </div>
           <div>
             <dt>Hugbúnaður</dt>
@@ -166,10 +175,9 @@
 
       <section class="section" id="samband">
         <h2 class="section-head"><span class="num">04</span>Samband</h2>
-        <div class="section-body">
-          <a class="contact" href="mailto:stefan.h.magnusson@gmail.com">
-            stefan.h.magnusson@gmail.com
-          </a>
+        <div class="section-body contact">
+          <a href="mailto:stefan.h.magnusson@gmail.com">stefan.h.magnusson@gmail.com</a>
+          <a href="tel:+3546926000">692 6000</a>
         </div>
       </section>
     </main>

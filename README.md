@@ -15,6 +15,7 @@ what gets published.
 | `site/index.html`              | The page.                                               |
 | `site/404.html`                | Shown by GitHub Pages for any unknown address.          |
 | `site/style.css`               | The only stylesheet.                                    |
+| `site/main.js`                 | Isolux plot in the hero, timeline wire, scroll reveals. |
 | `site/fonts/`                  | IBM Plex Sans and Mono, self-hosted (SIL OFL 1.1).      |
 | `site/favicon.svg`             | The browser tab icon.                                   |
 | `scripts/serve.py`             | Local preview server with live reload.                  |
