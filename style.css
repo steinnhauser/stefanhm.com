@@ -1,85 +1,913 @@
-/* One stylesheet, system fonts only: nothing to download, nothing to update.
-   Dark by default, with a light variant when the visitor's system asks. */
+/* stefanhm.com: paper-white, typography first, details borrowed from a
+   drawing sheet (hairline rules, monospaced labels, a title-block row of
+   facts) and from lighting design (an isolux plot in the hero, the
+   career timeline as a cable run). One sans and one mono, both IBM Plex,
+   self-hosted. Motion (main.js) is limited to the hero's light and the
+   project reel. */
 
-:root {
-  --bg: #131316;
-  --text: #eef1f8;
-  --muted: #a4acbf;
-  --accent: #f0b860;
-  --link: #8fa8dc;
-  font-family:
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    Roboto,
-    sans-serif;
-  line-height: 1.6;
+@font-face {
+  font-family: "Plex Sans";
+  src: url("/fonts/plex-sans.woff2") format("woff2");
+  font-weight: 100 700;
+  font-display: swap;
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    --bg: #fbfaf7;
-    --text: #1a1c22;
-    --muted: #5a6172;
-    --accent: #c47f12;
-    --link: #3f5787;
-  }
+@font-face {
+  font-family: "Plex Mono";
+  src: url("/fonts/plex-mono-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Plex Mono";
+  src: url("/fonts/plex-mono-500.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+
+:root {
+  --paper: #fbfbf9;
+  --ink: #16171a;
+  --ink-2: #5b5f68;
+  --ink-3: #8e929b;
+  --rule: #e3e3df;
+  --accent: #d97a1f; /* warm light: used only for small marks */
+
+  --sans: "Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  --gutter: clamp(1.25rem, 4vw, 3rem);
+  --label: 12rem;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 * {
   box-sizing: border-box;
 }
 
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   margin: 0;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  background: var(--bg);
-  color: var(--text);
+  overflow-x: clip;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1rem/1.6 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-main,
-footer {
-  width: 100%;
-  max-width: 40rem;
-  margin: 0 auto;
-  padding: 0 1.5rem;
-}
-
-main {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-h1 {
-  margin: 0 0 0.5rem;
-  font-size: clamp(2rem, 6vw, 3rem);
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-}
-
-.dot {
-  color: var(--accent);
-}
-
-p {
-  margin: 0 0 1rem;
-  color: var(--muted);
+::selection {
+  background: var(--ink);
+  color: var(--paper);
 }
 
 a {
-  color: var(--link);
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
 }
 
-a:hover,
 a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+h1,
+h2,
+h3,
+p,
+ol,
+ul,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+
+.wrap {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+/* Monospaced labels share one style. */
+.top nav a,
+.eyebrow,
+.key,
+.facts dt,
+.num,
+.when,
+.foot {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Header */
+
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: color-mix(in srgb, var(--paper) 86%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--rule);
+}
+
+.top-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  height: 3.75rem;
+}
+
+.mark {
+  font-weight: 500;
+  font-size: 0.9375rem;
+  letter-spacing: -0.005em;
+  text-decoration: none;
+}
+
+.top nav {
+  display: flex;
+  gap: 2rem;
+}
+
+.top nav a {
+  color: var(--ink-2);
+  text-decoration: none;
+  transition: color 0.15s;
+}
+
+.top nav a:hover {
+  color: var(--ink);
+}
+
+/* Hero */
+
+.hero {
+  padding-bottom: clamp(4rem, 8vw, 6rem);
+}
+
+.hero-intro {
+  position: relative;
+  padding: clamp(5rem, 13vw, 9.5rem) 0 clamp(2.5rem, 5vw, 3.5rem);
+}
+
+.hero-intro > :not(.isolux) {
+  position: relative; /* above the canvas */
+  animation: rise 1s var(--ease) both;
+}
+
+.hero-intro > :nth-child(3) {
+  animation-delay: 0.08s;
+}
+
+.hero-intro > :nth-child(4) {
+  animation-delay: 0.16s;
+}
+
+.hero-intro > :nth-child(5) {
+  animation-delay: 0.9s;
+}
+
+/* The isolux plot spans the full window width behind the intro and is
+   faded out towards the text with a radial mask. */
+.isolux {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 50vw);
+  width: 100vw;
+  height: 100%;
+  pointer-events: none;
+  -webkit-mask-image:
+    linear-gradient(90deg, rgb(0 0 0 / 0.3) 15%, rgb(0 0 0 / 0.3) 40%, #000 62%),
+    linear-gradient(transparent, #000 18%, #000 78%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(90deg, rgb(0 0 0 / 0.3) 15%, rgb(0 0 0 / 0.3) 40%, #000 62%),
+    linear-gradient(transparent, #000 18%, #000 78%, transparent);
+  mask-composite: intersect;
+}
+
+.eyebrow {
+  color: var(--ink-2);
+  margin-bottom: 1.75rem;
+}
+
+.eyebrow::before {
+  content: "";
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.75rem;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+  vertical-align: 0.05em;
+}
+
+.sep {
+  margin: 0 0.6em;
+  color: var(--ink-3);
+}
+
+h1 {
+  font-size: clamp(2.5rem, 7.5vw, 5.5rem);
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  max-width: 12ch;
+}
+
+.lede {
+  margin-top: 2rem;
+  max-width: 34rem;
+  font-size: clamp(1.0625rem, 1.6vw, 1.25rem);
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+/* The legend of the isolux plot, like the key on a lighting drawing. */
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.25rem 1rem;
+  margin-top: clamp(2.5rem, 6vw, 4rem);
+  font-size: 0.6875rem;
+  color: var(--ink-3);
+  /* A paper halo keeps the key legible where contour lines pass behind. */
+  text-shadow:
+    0 0 4px var(--paper),
+    0 0 4px var(--paper),
+    0 0 8px var(--paper);
+}
+
+.key span:first-child {
+  margin-right: 0.5rem;
+  color: var(--ink-2);
+}
+
+.key-accent {
   color: var(--accent);
 }
 
-footer p {
-  padding: 1.5rem 0;
+/* The facts row reads like the title block of a drawing. */
+.facts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-top: 1px solid var(--ink);
+  animation: rise 1s 0.3s var(--ease) both;
+}
+
+.facts > div {
+  padding: 1rem 1.25rem 0 0;
+}
+
+.facts > div + div {
+  padding-left: 1.25rem;
+  border-left: 1px solid var(--rule);
+}
+
+.facts dt {
+  color: var(--ink-3);
+  margin-bottom: 0.5rem;
+}
+
+.facts dd {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+/* Sections: a label column and a content column. */
+
+.section {
+  display: grid;
+  grid-template-columns: var(--label) 1fr;
+  gap: 2rem;
+  padding: clamp(3.5rem, 7vw, 5.5rem) 0;
+  border-top: 1px solid var(--rule);
+}
+
+/* A grid item may otherwise grow to fit wide content such as the reel. */
+.section-body {
+  min-width: 0;
+}
+
+.section-head {
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  align-self: start;
+  position: sticky;
+  top: 6rem;
+}
+
+.num {
+  display: block;
+  color: var(--accent);
+  margin-bottom: 0.25rem;
+}
+
+.empty {
+  color: var(--ink-2);
+  max-width: 34rem;
+}
+
+/* Timeline entries, threaded on a wire like a cable run. The current
+   position is the one lit node. */
+
+.entries {
+  --date: 8.5rem;
+  --gap: 2.5rem;
+  --node: calc(var(--date) + var(--gap) / 2);
+  --node-y: 0.85rem;
+  list-style: none;
+}
+
+.entries li {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--date) 1fr;
+  gap: 0 var(--gap);
+  padding-bottom: 2.5rem;
+}
+
+.entries li:last-child {
+  padding-bottom: 0;
+}
+
+/* The wire from this node to the next. */
+.entries li::before {
+  content: "";
+  position: absolute;
+  left: var(--node);
+  top: var(--node-y);
+  bottom: calc(-1 * var(--node-y));
+  width: 1px;
+  background: var(--rule);
+}
+
+.entries li:last-child::before {
+  display: none;
+}
+
+/* The node. */
+.entries li::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--node) - 4px);
+  top: calc(var(--node-y) - 4px);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid var(--ink-3);
+  background: var(--paper);
+}
+
+#ferill .entries li:first-child::after {
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.when {
+  color: var(--ink-3);
+  padding-top: 0.2rem;
+  white-space: nowrap;
+}
+
+.entries h3 {
+  font-size: 1.0625rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  margin-bottom: 0.35rem;
+}
+
+.where {
+  font-weight: 400;
+  color: var(--ink-3);
+  margin-left: 0.5rem;
+}
+
+.entries p {
+  color: var(--ink-2);
+  max-width: 38rem;
+}
+
+/* Drawings: a sheet of paper on the table. */
+
+.sheet-frame {
+  display: block;
+  background: #fff;
+  outline: 1px solid var(--rule);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px -18px rgb(0 0 0 / 0.18);
+  transition:
+    transform 0.5s var(--ease),
+    box-shadow 0.5s var(--ease),
+    outline-color 0.5s;
+}
+
+.sheet-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+a.sheet-frame:hover,
+a:hover > .sheet-frame {
+  transform: translateY(-3px);
+  outline-color: var(--ink-3);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 22px 44px -20px rgb(0 0 0 / 0.28);
+}
+
+.project-title {
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+/* Front page: the project reel. One drawing per project across the page,
+   the current one centred and lit, its neighbours smaller, grey and dim,
+   like luminaires switched off. Padding on both sides lets the first and
+   last projects reach the centre. */
+
+.reel {
+  --card-w: clamp(15rem, 34vw, 27rem);
+  grid-column: 1 / -1;
+  position: relative;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  padding: 1rem calc(50% - var(--card-w) / 2) 0.5rem;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 4rem, #000 calc(100% - 4rem), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 4rem, #000 calc(100% - 4rem), transparent);
+  transition: opacity 0.45s var(--ease);
+}
+
+.reel::-webkit-scrollbar {
+  display: none;
+}
+
+.reel.is-fading {
+  opacity: 0;
+}
+
+.reel.is-dragging {
+  scroll-snap-type: none;
+  cursor: grabbing;
+  user-select: none;
+}
+
+.reel.is-dragging a {
+  cursor: grabbing;
+}
+
+.reel-track {
+  list-style: none;
+  display: flex;
+  gap: clamp(1rem, 2.5vw, 2.25rem);
+  width: max-content;
+}
+
+.reel-item {
+  width: var(--card-w);
+  scroll-snap-align: center;
+}
+
+.reel-item a {
+  display: block;
+  text-decoration: none;
+  -webkit-user-drag: none;
+}
+
+.reel-item .sheet-frame {
+  transform: scale(0.9);
+  opacity: 0.42;
+  filter: grayscale(1);
+  transition:
+    transform 0.6s var(--ease),
+    opacity 0.6s var(--ease),
+    filter 0.6s var(--ease),
+    box-shadow 0.6s var(--ease),
+    outline-color 0.6s;
+}
+
+.reel-item:not(.is-current) .sheet-frame {
+  box-shadow: none;
+}
+
+.reel-item:not(.is-current) a:hover .sheet-frame {
+  opacity: 0.65;
+  transform: scale(0.9);
+}
+
+.reel-item.is-current .sheet-frame {
+  transform: none;
+  opacity: 1;
+  filter: none;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 26px 50px -24px rgb(0 0 0 / 0.3);
+}
+
+.reel-item.is-current a:hover .sheet-frame {
+  transform: translateY(-3px);
+}
+
+/* Without JavaScript nothing is marked current: show everything lit. */
+.reel:not(:has(.is-current)) .sheet-frame {
+  transform: none;
+  opacity: 1;
+  filter: none;
+}
+
+.reel-item .sheet-frame img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.414;
+  object-fit: contain;
+  -webkit-user-drag: none;
+}
+
+.reel-caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  margin-top: 1rem;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition:
+    opacity 0.5s var(--ease),
+    transform 0.5s var(--ease);
+}
+
+.reel-item.is-current .reel-caption,
+.reel:not(:has(.is-current)) .reel-caption {
+  opacity: 1;
+  transform: none;
+}
+
+.reel-title {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 0.3s;
+}
+
+.reel-item a:hover .reel-title {
+  color: var(--accent);
+}
+
+.reel-year {
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+}
+
+/* Ruler ticks under the reel, like the scale bar on a drawing: one per
+   project, the current one long and lit. Each tick is a generous target
+   though only a hairline shows. */
+
+.reel-ticks {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  height: 1.75rem;
+  margin-top: 0.5rem;
+}
+
+.reel-ticks button {
+  position: relative;
+  width: 0.875rem;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.reel-ticks button::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 1px;
+  height: 0.45rem;
+  background: var(--ink-3);
+  opacity: 0.6;
+  transition:
+    height 0.35s var(--ease),
+    background 0.35s,
+    opacity 0.35s;
+}
+
+.reel-ticks button:hover::after {
+  height: 0.75rem;
+  background: var(--ink);
+  opacity: 1;
+}
+
+.reel-ticks button[aria-current]::after {
+  height: 1rem;
+  background: var(--accent);
+  opacity: 1;
+}
+
+.reel-ticks button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* Project page */
+
+.project-intro {
+  padding: clamp(3rem, 7vw, 5rem) 0 clamp(3rem, 6vw, 4.5rem);
+}
+
+.back {
+  display: inline-block;
+  margin-bottom: clamp(2.5rem, 6vw, 4rem);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+
+/* A thin wedge, drawn as two hairlines meeting at a point. */
+.back::before {
+  content: "";
+  display: inline-block;
+  width: 0.4em;
+  height: 0.4em;
+  margin-right: 0.7em;
+  border-left: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  transform: translateY(-0.12em) rotate(45deg);
+  transition: transform 0.3s var(--ease);
+}
+
+.back:hover::before {
+  transform: translate(-0.2em, -0.12em) rotate(45deg);
+}
+
+.back:hover {
+  color: var(--ink);
+}
+
+.project-intro h1 {
+  font-size: clamp(2.25rem, 5.5vw, 4rem);
+  max-width: none;
+}
+
+.project-intro .facts {
+  grid-template-columns: repeat(5, 1fr);
+  margin-top: clamp(2.5rem, 6vw, 4rem);
+}
+
+.sheets {
+  display: grid;
+  gap: clamp(3.5rem, 7vw, 6rem);
+  padding: clamp(1rem, 3vw, 2rem) 0 clamp(3rem, 6vw, 5rem);
+}
+
+.sheet {
+  margin: 0;
+  scroll-margin-top: 6rem;
+}
+
+.sheet .sheet-frame {
+  cursor: zoom-in;
+}
+
+.sheet.portrait {
+  max-width: 44rem;
+}
+
+.sheet figcaption {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr auto auto;
+  align-items: baseline;
+  gap: 0.25rem 2rem;
+  padding-top: 1.25rem;
+}
+
+.sheet-number,
+.sheet-meta,
+.sheet-pdf {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sheet-number {
+  color: var(--accent);
+}
+
+.sheet-title {
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.sheet-meta {
+  color: var(--ink-3);
+}
+
+.sheet-pdf {
+  color: var(--ink-2);
+  text-decoration: none;
+}
+
+.sheet-pdf::after {
+  content: " ↗";
+}
+
+.sheet-pdf:hover {
+  color: var(--ink);
+}
+
+.credit {
+  padding-bottom: clamp(3rem, 6vw, 4.5rem);
+  color: var(--ink-3);
   font-size: 0.875rem;
+}
+
+/* Contact */
+
+.contact {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.contact a {
+  font-size: clamp(1.375rem, 3.2vw, 2.25rem);
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  text-decoration: none;
+  background: linear-gradient(var(--accent), var(--accent)) 0 100% / 0 1px no-repeat;
+  transition: background-size 0.4s var(--ease);
+  overflow-wrap: anywhere;
+}
+
+.contact a:hover,
+.contact a:focus-visible {
+  background-size: 100% 1px;
+}
+
+/* Footer */
+
+.foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.5rem 0 2.5rem;
+  border-top: 1px solid var(--ink);
+  color: var(--ink-3);
+}
+
+/* Not found */
+
+.notfound {
+  min-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.5rem;
+}
+
+/* Motion */
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  a:hover > .sheet-frame,
+  a.sheet-frame:hover {
+    transform: none;
+  }
+}
+
+/* Small screens */
+
+@media (max-width: 52rem) {
+  .facts,
+  .project-intro .facts {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .facts > div:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+
+  .sheet figcaption {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      "num pdf"
+      "title title"
+      "meta meta";
+  }
+
+  .sheet-number {
+    grid-area: num;
+  }
+
+  .sheet-title {
+    grid-area: title;
+  }
+
+  .sheet-meta {
+    grid-area: meta;
+  }
+
+  .sheet-pdf {
+    grid-area: pdf;
+  }
+
+  .facts > div:nth-child(n + 3) {
+    margin-top: 1rem;
+    border-top: 1px solid var(--rule);
+  }
+
+  .section {
+    grid-template-columns: 1fr;
+  }
+
+  .section-head {
+    position: static;
+  }
+
+
+
+  .isolux {
+    opacity: 0.6;
+    -webkit-mask-image: linear-gradient(#000 25%, transparent 85%);
+    mask-image: linear-gradient(#000 25%, transparent 85%);
+  }
+}
+
+@media (max-width: 36rem) {
+  .top nav {
+    display: none;
+  }
+
+  .reel {
+    --card-w: 74vw;
+  }
+
+  .entries {
+    --node: 4px;
+    --node-y: 0.6rem;
+  }
+
+  .entries li {
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
+    padding-left: 1.75rem;
+  }
+
+  .where {
+    display: block;
+    margin-left: 0;
+  }
+
+  .key {
+    justify-content: flex-start;
+  }
 }
