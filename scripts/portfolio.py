@@ -24,9 +24,12 @@ Existing entries are never changed, so hand edits survive a re-scan.
 build regenerates site/verkefni/ from scratch. For each published sheet it
 extracts the page into its own PDF, removes every kennitala (Icelandic
 national ID number) and the document metadata, renders WebP previews, and
-writes the project page. It then rewrites the project list on the front
-page between the verkefni:start and verkefni:end markers. It fails if a
-kennitala is still readable in any published PDF.
+writes the project page. For projects marked private = true (people's
+homes) it also removes what identifies the place: the project and file
+name fields of the title block, the street name, and any `redact` terms.
+It then rewrites the front page's drawing reel and project index between
+the verkefni:start and verkefni:end markers. It fails if a kennitala or
+a private term is still readable in any published PDF.
 """
 
 import html
@@ -149,6 +152,7 @@ def read_sheet(page: pymupdf.Page) -> dict:
         "scale": scale.group(0).replace(" ", "") if scale else "",
         "date": f"{when[3]}-{when[2]}-{when[1]}" if when else "",
         "project": field(lines, "Verkefni:"),
+        "file": field(lines, "Tölvuheiti:"),
         "design": field(lines, "Hönnun:"),
         "drawn": field(lines, "Teiknað:"),
         "checked": field(lines, "Yfirfarið:"),
@@ -226,9 +230,12 @@ def draft_header(sheets: list[dict]) -> str:
         "# One project of the portfolio. Edit freely: scan only appends new sheets.\n"
         "# Sheets with publish = true are published by `make portfolio`.\n\n"
         f"title = {toml_str(title)}\n"
-        'kind = ""      # e.g. "Einbýlishús", "Veiðihús"\n'
+        'kind = ""      # e.g. "Íbúðarhús", "Veiðihús"\n'
+        'place = ""     # town or region, if the title should name one\n'
         'summary = ""   # one or two sentences, shown on the project page\n'
-        'cover = ""     # drawing number of the sheet shown on the front page\n'
+        "private = true # a home: the address is removed from published sheets\n"
+        'slug = ""      # URL name, required when private (never the address)\n'
+        "redact = []    # more words to remove from published sheets\n"
     )
 
 
@@ -240,48 +247,82 @@ def build() -> None:
     for manifest in sorted(SOURCE.glob("*/project.toml")):
         data = tomllib.loads(manifest.read_text())
         sheets = sorted((s for s in data.get("sheets", []) if s.get("publish")), key=lambda s: s["number"])
-        if sheets:
-            projects.append((manifest.parent, data, sheets))
+        if not sheets:
+            continue
+        # The public name in the URL. Folder names are often addresses, so a
+        # private project must set its own.
+        if data.get("private") and not data.get("slug"):
+            sys.exit(f"error: {manifest.relative_to(ROOT)} is private and needs a slug (its URL name)")
+        data["slug"] = data.get("slug") or manifest.parent.name
+        projects.append((manifest.parent, data, sheets))
 
     if OUT.exists():
         shutil.rmtree(OUT)  # generated output only; rebuilt below
     for folder, data, sheets in projects:
-        target = OUT / folder.name
+        target = OUT / data["slug"]
         target.mkdir(parents=True)
         for s in sheets:
-            publish_sheet(folder / s["source"], s["page"], target, s["number"])
-        (target / "index.html").write_text(project_page(folder.name, data, sheets))
-        print(f"{folder.name}: published {len(sheets)} sheets")
+            s["size"] = publish_sheet(folder / s["source"], s["page"], target, s["number"], data)
+        (target / "index.html").write_text(project_page(data["slug"], data, sheets))
+        print(f"{folder.name} -> /verkefni/{data['slug']}/: published {len(sheets)} sheets" + (" (private: address removed)" if data.get("private") else ""))
 
     projects.sort(key=lambda p: max(s["date"] for s in p[2]), reverse=True)
     write_index(projects)
 
 
-def publish_sheet(pdf: Path, page_no: int, target: Path, number: str) -> None:
+def redact(page: pymupdf.Page, terms: set[str]) -> None:
+    """Cover every occurrence of each term with white and remove its text."""
+    for term in terms:
+        for variant in {term, term.upper(), term.lower(), term.title()}:
+            for rect in page.search_for(variant):
+                page.add_redact_annot(rect, fill=(1, 1, 1))
+    page.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_NONE, graphics=pymupdf.PDF_REDACT_LINE_ART_NONE)
+
+
+def private_terms(page: pymupdf.Page, data: dict) -> set[str]:
+    """What identifies a private project on its sheets: the project and
+    file name fields of the title block, the street name on its own, and
+    anything listed under `redact` in project.toml."""
+    sheet = read_sheet(page)
+    terms = {t for t in (sheet["project"], sheet["file"], *data.get("redact", [])) if t}
+    terms |= {t.split()[0].rstrip(",") for t in list(terms) if len(t.split()[0]) > 3}
+    return terms
+
+
+def publish_sheet(pdf: Path, page_no: int, target: Path, number: str, data: dict) -> tuple[int, int]:
+    """Write the sheet's PDF and previews; return the preview size."""
     with pymupdf.open(pdf) as src, pymupdf.open() as doc:
         doc.insert_pdf(src, from_page=page_no - 1, to_page=page_no - 1)
         page = doc[0]
 
-        # Remove every kennitala, with the "KT." label in front of it.
-        words = page.get_text("words")
-        for i, wd in enumerate(words):
-            if KENNITALA.fullmatch(wd[4]):
-                rect = pymupdf.Rect(wd[:4])
-                if i and words[i - 1][4].upper().rstrip(".") == "KT":
-                    rect |= pymupdf.Rect(words[i - 1][:4])
-                page.add_redact_annot(rect, fill=(1, 1, 1))
-        page.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_NONE, graphics=pymupdf.PDF_REDACT_LINE_ART_NONE)
+        # Every kennitala, with the "KT." label in front of it when there is one.
+        ids = {m.group(0) for m in KENNITALA.finditer(page.get_text())}
+        redact(page, {f"KT. {i}" for i in ids} | ids)
         if KENNITALA.search(page.get_text()):
             sys.exit(f"error: a kennitala is still readable in {pdf.name}, page {page_no}")
+
+        if data.get("private"):
+            terms = private_terms(page, data)
+            redact(page, terms)
+            text = page.get_text().lower()
+            left = [t for t in terms if t.lower() in text]
+            if left:
+                sys.exit(f"error: {left} still readable in {pdf.name}, page {page_no}")
 
         doc.set_metadata({})
         doc.save(target / f"{number}.pdf", garbage=4, deflate=True, clean=True)
 
+        # page.rect is the page as seen (rotation applied), so portrait
+        # sheets come out portrait.
+        size = (0, 0)
         for width in PREVIEW_WIDTHS:
             zoom = width / page.rect.width
             pix = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=False)
             img = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
             img.save(target / f"{number}-{width}.webp", quality=WEBP_QUALITY, method=6)
+            if width == PREVIEW_WIDTHS[0]:
+                size = (pix.width, pix.height)
+        return size
 
 
 # HTML -------------------------------------------------------------------------
@@ -297,11 +338,11 @@ def show_date(iso: str) -> str:
 def preview(slug: str, s: dict, sizes: str, eager: bool = False) -> str:
     base = f"/verkefni/{slug}/{s['number']}"
     srcset = ", ".join(f"{base}-{w}.webp {w}w" for w in PREVIEW_WIDTHS)
-    loading = "eager" if eager else "lazy"
+    w, h = s["size"]
     return (
         f'<img src="{base}-{PREVIEW_WIDTHS[0]}.webp" srcset="{srcset}" sizes="{sizes}" '
-        f'width="{PREVIEW_WIDTHS[0]}" height="{round(PREVIEW_WIDTHS[0] / 2384 * 1684)}" '
-        f'loading="{loading}" decoding="async" alt="{e(s["number"])}: {e(s["title"])}" />'
+        f'width="{w}" height="{h}" loading="{"eager" if eager else "lazy"}" decoding="async" '
+        f'alt="{e(s["number"])}: {e(s["title"])}" />'
     )
 
 
@@ -318,20 +359,41 @@ def credits(sheets: list[dict]) -> list[tuple[str, str]]:
     return [(k, v) for k, v in rows if v]
 
 
+def years(sheets: list[dict]) -> str:
+    ys = sorted({s["date"][:4] for s in sheets})
+    return ys[0] if len(ys) == 1 else f"{ys[0]} – {ys[-1]}"
+
+
+def count(n: int) -> str:
+    return "1 blað" if n == 1 else f"{n} blöð"
+
+
+HEADER = """    <header class="top">
+      <div class="wrap top-inner">
+        <a class="mark" href="/">Stefán Hauser Magnússon</a>
+        <nav aria-label="Efnisyfirlit">
+          <a href="/#verkefni">Verkefni</a>
+          <a href="/#ferill">Ferill</a>
+          <a href="/#menntun">Menntun</a>
+          <a href="/#samband">Samband</a>
+        </nav>
+      </div>
+    </header>"""
+
+
 def project_page(slug: str, data: dict, sheets: list[dict]) -> str:
-    years = sorted({s["date"][:4] for s in sheets})
-    year = years[0] if len(years) == 1 else f"{years[0]} – {years[-1]}"
     # Sheets shown, out of the drawing set (pages flagged with a note are
     # not part of the set: superseded, unfinished or not drawing sheets).
     in_set = sum(1 for s in data.get("sheets", []) if not s.get("note"))
     shown = str(len(sheets)) if in_set <= len(sheets) else f"{len(sheets)} af {in_set}"
-    facts = [("Ár", year), ("Blöð", shown)] + credits(sheets)
+    facts = [("Ár", years(sheets)), ("Blöð", shown)] + credits(sheets)
     facts_html = "\n".join(f"          <div><dt>{e(k)}</dt><dd>{e(v)}</dd></div>" for k, v in facts)
 
     figures = []
     for i, s in enumerate(sheets):
         pdf = f"/verkefni/{slug}/{s['number']}.pdf"
-        figures.append(f"""        <figure class="sheet" id="{e(s['number'])}">
+        shape = "portrait" if s["size"][1] > s["size"][0] else "landscape"
+        figures.append(f"""        <figure class="sheet {shape}" id="{e(s['number'])}">
           <a class="sheet-frame" href="{pdf}" aria-label="Opna {e(s['number'])} sem PDF">
             {preview(slug, s, "(max-width: 72rem) 100vw, 72rem", eager=i == 0)}
           </a>
@@ -358,17 +420,7 @@ def project_page(slug: str, data: dict, sheets: list[dict]) -> str:
   </head>
   <body>
     <!-- Generated by scripts/portfolio.py from portfolio/{slug}/project.toml. Do not edit. -->
-    <header class="top">
-      <div class="wrap top-inner">
-        <a class="mark" href="/">Stefán Hauser Magnússon</a>
-        <nav aria-label="Efnisyfirlit">
-          <a href="/#verkefni">Verkefni</a>
-          <a href="/#ferill">Ferill</a>
-          <a href="/#menntun">Menntun</a>
-          <a href="/#samband">Samband</a>
-        </nav>
-      </div>
-    </header>
+{HEADER}
 
     <main class="wrap">
       <section class="project-intro">
@@ -398,29 +450,65 @@ def project_page(slug: str, data: dict, sheets: list[dict]) -> str:
 """
 
 
+def interleave(projects: list) -> list[tuple[str, dict, dict]]:
+    """Every published sheet, taking one from each project in turn, so the
+    first few slides already show several projects."""
+    queues = [[(data["slug"], data, s) for s in sheets] for _, data, sheets in projects]
+    out = []
+    while any(queues):
+        for q in queues:
+            if q:
+                out.append(q.pop(0))
+    return out
+
+
 def write_index(projects: list) -> None:
     if projects:
-        items = []
-        for folder, data, sheets in projects:
-            cover = next((s for s in sheets if s["number"] == data.get("cover")), sheets[0])
-            years = sorted({s["date"][:4] for s in sheets})
-            meta = [data.get("kind", ""), years[-1], f"{len(sheets)} blöð" if len(sheets) != 1 else "1 blað"]
-            items.append(f"""            <li>
-              <a href="/verkefni/{folder.name}/">
-                <span class="sheet-frame">{preview(folder.name, cover, "(max-width: 52rem) 100vw, 30rem")}</span>
-                <span class="project-title">{e(data['title'])}</span>
-                <span class="project-meta">{e(' · '.join(m for m in meta if m))}</span>
+        slides = []
+        for i, (slug, data, s) in enumerate(interleave(projects)):
+            slides.append(f"""            <li class="reel-item">
+              <a href="/verkefni/{slug}/#{e(s['number'])}">
+                <span class="sheet-frame">{preview(slug, s, "(max-width: 52rem) 80vw, 40rem", eager=i < 3)}</span>
+                <span class="reel-caption">
+                  <span class="project-title">{e(data['title'])}</span>
+                  <span class="reel-sheet">{e(s['number'])}<span class="sep">/</span>{e(s['title'])}</span>
+                </span>
               </a>
             </li>""")
-        block = '<ul class="projects">\n' + "\n".join(items) + "\n          </ul>"
+        rows = []
+        for _, data, sheets in projects:
+            rows.append(f"""            <li>
+              <a href="/verkefni/{data['slug']}/">
+                <span class="project-title">{e(data['title'])}</span>
+                <span class="index-kind">{e(data.get('kind', ''))}</span>
+                <span class="index-meta">{years(sheets)}</span>
+                <span class="index-meta">{count(len(sheets))}</span>
+              </a>
+            </li>""")
+        total = sum(len(p[2]) for p in projects)
+        block = f"""<div class="reel-controls">
+          <span class="reel-count" aria-live="polite">01 / {total:02d}</span>
+          <button type="button" class="reel-prev" aria-label="Fyrri teikning">←</button>
+          <button type="button" class="reel-next" aria-label="Næsta teikning">→</button>
+        </div>
+        <div class="reel" aria-roledescription="hringekja" aria-label="Teikningar">
+          <ul class="reel-track">
+{chr(10).join(slides)}
+          </ul>
+        </div>
+        <ul class="project-index">
+{chr(10).join(rows)}
+        </ul>"""
     else:
-        block = '<p class="empty">Teikningasafn er í vinnslu og birtist hér innan skamms.</p>'
+        block = """<div class="section-body">
+          <p class="empty">Teikningasafn er í vinnslu og birtist hér innan skamms.</p>
+        </div>"""
 
     text = INDEX.read_text()
-    pattern = re.compile(r"(<!-- verkefni:start -->\n).*?(\n\s*<!-- verkefni:end -->)", re.S)
+    pattern = re.compile(r"(<!-- verkefni:start -->).*?(<!-- verkefni:end -->)", re.S)
     if not pattern.search(text):
         sys.exit("error: verkefni markers not found in site/index.html")
-    INDEX.write_text(pattern.sub(lambda m: m[1] + "          " + block + m[2], text))
+    INDEX.write_text(pattern.sub(lambda m: f"{m[1]}\n        {block}\n        {m[2]}", text))
 
 
 if __name__ == "__main__":

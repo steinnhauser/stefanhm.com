@@ -60,9 +60,16 @@ and pages that should not be shown get a note with the reason: marked
 
 `make portfolio` regenerates `site/verkefni/`: one PDF per published
 sheet, with every kennitala and the document metadata removed, WebP
-previews, and a page per project. It also rewrites the project list on
-the front page. The build stops if a kennitala is still readable in a
-published PDF. Both commands need [uv](https://docs.astral.sh/uv/), which
+previews, and a page per project. It also rewrites the front page's
+drawing reel (every published sheet, one project after another) and the
+project index below it.
+
+Most projects are people's homes. Their manifests set `private = true`
+and a neutral `slug` for the URL (the folder name is often the address).
+For those, the build also removes the title block's project and file
+name fields, the street name, and any words listed under `redact`. The
+build stops if a kennitala or any of those words is still readable in a
+published PDF. Only lighting plans (lampaplön) are published for homes. Both commands need [uv](https://docs.astral.sh/uv/), which
 installs the two pinned libraries (PyMuPDF and Pillow) on first use. The
 deployed site does not need them.
 

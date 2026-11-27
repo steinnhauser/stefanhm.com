@@ -1,6 +1,6 @@
-// stefanhm.com: the isolux field in the hero. Motion stays in the hero;
-// the rest of the page is still. No dependencies, and an enhancement
-// only: without JavaScript the page is complete.
+// stefanhm.com: the isolux field in the hero and the drawing reel below
+// it; the rest of the page is still. No dependencies, and an enhancement
+// only: without JavaScript the reel is a plain horizontal scroller.
 
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
@@ -199,24 +199,148 @@ function isoluxField(canvas, host) {
 
   if (!reduceMotion) {
     addEventListener("scroll", onScroll, { passive: true });
-    host.addEventListener("pointermove", (e) => {
+    // Listen on the whole window: the plot spans the full width, beyond
+    // the text column, so the light follows the cursor anywhere over it.
+    addEventListener("pointermove", (e) => {
       if (e.pointerType !== "mouse") return;
       const r = canvas.getBoundingClientRect();
+      const inside = e.clientY >= r.top && e.clientY <= r.bottom;
+      if (!inside) {
+        if (pointer.target !== 0) {
+          pointer.target = 0;
+          kick();
+        }
+        return;
+      }
       pointer.tx = e.clientX - r.left;
       pointer.ty = e.clientY - r.top;
-      if (pointer.target === 0) {
+      if (pointer.target === 0 && pointer.on < 0.01) {
         pointer.x = pointer.tx;
         pointer.y = pointer.ty;
       }
       pointer.target = 1;
       kick();
     });
-    host.addEventListener("pointerleave", () => {
+    // The cursor left the window.
+    document.documentElement.addEventListener("pointerleave", () => {
       pointer.target = 0;
       kick();
     });
   }
 }
 
+/* Drawing reel ---------------------------------------------------------------
+   The front page's strip of drawings glides one sheet to the left every
+   few seconds and fades back to the start after the last. It pauses while
+   the pointer is over it (or it has focus), and then the wheel or the
+   arrow buttons step through it. Touch screens swipe it natively. */
+
+function drawingReel(reel, controls) {
+  const items = [...reel.querySelectorAll(".reel-item")];
+  const count = controls.querySelector(".reel-count");
+  const pad = (n) => String(n).padStart(2, "0");
+  const DELAY = 4200;
+  let timer = 0;
+  let hovering = false;
+  let visible = false;
+  let wheelLock = 0;
+
+  const inset = () => parseFloat(getComputedStyle(reel).scrollPaddingInlineStart) || 0;
+  const atEnd = () => reel.scrollLeft + reel.clientWidth >= reel.scrollWidth - 4;
+  const current = () => {
+    const x = reel.scrollLeft + inset();
+    let best = 0;
+    items.forEach((it, i) => {
+      if (Math.abs(it.offsetLeft - x) < Math.abs(items[best].offsetLeft - x)) best = i;
+    });
+    return atEnd() ? items.length - 1 : best;
+  };
+
+  function show(i) {
+    if (i >= items.length || i < 0) {
+      // Past either end: fade out, jump to the other end, fade back in.
+      const target = i < 0 ? items.length - 1 : 0;
+      reel.classList.add("is-fading");
+      setTimeout(() => {
+        reel.scrollTo({ left: items[target].offsetLeft - inset(), behavior: "instant" });
+        reel.classList.remove("is-fading");
+      }, 450);
+      return;
+    }
+    reel.scrollTo({ left: items[i].offsetLeft - inset(), behavior: reduceMotion ? "instant" : "smooth" });
+  }
+  const step = (dir) => show(dir > 0 && atEnd() ? items.length : current() + dir);
+
+  function schedule() {
+    clearTimeout(timer);
+    if (!reduceMotion && visible && !hovering && !document.hidden) {
+      timer = setTimeout(() => {
+        step(1);
+        schedule();
+      }, DELAY);
+    }
+  }
+
+  let queued = false;
+  reel.addEventListener(
+    "scroll",
+    () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        count.textContent = `${pad(current() + 1)} / ${pad(items.length)}`;
+      });
+    },
+    { passive: true },
+  );
+
+  controls.querySelector(".reel-prev").addEventListener("click", () => step(-1));
+  controls.querySelector(".reel-next").addEventListener("click", () => step(1));
+
+  // Hovering pauses the reel and turns the wheel into a sheet-by-sheet
+  // stepper. At either end the wheel scrolls the page again.
+  reel.addEventListener("pointerenter", (e) => {
+    if (e.pointerType === "mouse") {
+      hovering = true;
+      schedule();
+    }
+  });
+  reel.addEventListener("pointerleave", () => {
+    hovering = false;
+    schedule();
+  });
+  reel.addEventListener("focusin", () => {
+    hovering = true;
+    schedule();
+  });
+  reel.addEventListener("focusout", () => {
+    hovering = false;
+    schedule();
+  });
+  reel.addEventListener(
+    "wheel",
+    (e) => {
+      if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; // pinch, or a sideways swipe
+      const dir = Math.sign(e.deltaY);
+      if ((dir > 0 && atEnd()) || (dir < 0 && reel.scrollLeft <= 4)) return;
+      e.preventDefault();
+      if (performance.now() < wheelLock) return;
+      wheelLock = performance.now() + 380;
+      step(dir);
+    },
+    { passive: false },
+  );
+
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    schedule();
+  }).observe(reel);
+  document.addEventListener("visibilitychange", schedule);
+}
+
 const canvas = document.querySelector(".isolux");
 if (canvas) isoluxField(canvas, canvas.parentElement);
+const reel = document.querySelector(".reel");
+const reelControls = document.querySelector(".reel-controls");
+if (reel && reelControls) drawingReel(reel, reelControls);

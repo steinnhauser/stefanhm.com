@@ -2,7 +2,8 @@
    drawing sheet (hairline rules, monospaced labels, a title-block row of
    facts) and from lighting design (an isolux plot in the hero, the
    career timeline as a cable run). One sans and one mono, both IBM Plex,
-   self-hosted. The only motion is in the hero (main.js). */
+   self-hosted. Motion (main.js) is limited to the hero's light and the
+   drawing reel. */
 
 @font-face {
   font-family: "Plex Sans";
@@ -82,6 +83,7 @@ h2,
 h3,
 p,
 ol,
+ul,
 dl,
 dd {
   margin: 0;
@@ -188,8 +190,14 @@ dd {
   width: 100vw;
   height: 100%;
   pointer-events: none;
-  -webkit-mask-image: radial-gradient(closest-side at 73% 50%, #000 55%, transparent 100%);
-  mask-image: radial-gradient(closest-side at 73% 50%, #000 55%, transparent 100%);
+  -webkit-mask-image:
+    linear-gradient(90deg, rgb(0 0 0 / 0.3) 15%, rgb(0 0 0 / 0.3) 40%, #000 62%),
+    linear-gradient(transparent, #000 18%, #000 78%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(90deg, rgb(0 0 0 / 0.3) 15%, rgb(0 0 0 / 0.3) 40%, #000 62%),
+    linear-gradient(transparent, #000 18%, #000 78%, transparent);
+  mask-composite: intersect;
 }
 
 .eyebrow {
@@ -393,19 +401,7 @@ h1 {
   max-width: 38rem;
 }
 
-/* Projects on the front page: each a drawing sheet on the table. */
-
-.projects {
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 3rem 2rem;
-}
-
-.projects a {
-  display: block;
-  text-decoration: none;
-}
+/* Drawings: a sheet of paper on the table. */
 
 .sheet-frame {
   display: block;
@@ -432,18 +428,165 @@ a:hover > .sheet-frame {
 }
 
 .project-title {
-  display: block;
-  margin-top: 1.25rem;
-  font-size: 1.0625rem;
   font-weight: 500;
   letter-spacing: -0.01em;
 }
 
-.project-meta {
+/* Front page: the drawing reel spans the window, aligned on the left with
+   the page's content. Sheets keep one height and their own proportions. */
+
+.work {
+  --inset: max(var(--gutter), calc((100vw - 72rem) / 2 + var(--gutter)));
+  --reel-h: clamp(13rem, 24vw, 21rem);
+}
+
+.work .section-head {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.reel-controls {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+}
+
+.reel {
+  grid-column: 1 / -1;
+  margin-inline: calc(50% - 50vw);
+  padding: 0.75rem var(--inset) 1.5rem;
+  scroll-padding-inline: var(--inset);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--gutter), #000 calc(100% - 6rem), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 var(--gutter), #000 calc(100% - 6rem), transparent);
+  transition: opacity 0.45s var(--ease);
+}
+
+.reel::-webkit-scrollbar {
+  display: none;
+}
+
+.reel.is-fading {
+  opacity: 0;
+}
+
+.reel-track {
+  list-style: none;
+  display: flex;
+  gap: clamp(1.25rem, 2.5vw, 2.25rem);
+  width: max-content;
+}
+
+.reel-item {
+  scroll-snap-align: start;
+}
+
+.reel-item a {
   display: block;
-  margin-top: 0.25rem;
+  text-decoration: none;
+}
+
+.reel-item .sheet-frame img {
+  width: auto;
+  height: var(--reel-h);
+}
+
+.reel-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin-top: 1rem;
+  max-width: calc(var(--reel-h) * 1.414);
+}
+
+.reel-sheet {
   color: var(--ink-3);
+  font-size: 0.875rem;
+}
+
+.reel-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.reel-count {
+  margin-right: auto;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.reel-controls button {
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-2);
+  font: 400 1rem/1 var(--sans);
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    color 0.2s;
+}
+
+.reel-controls button:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.reel-controls button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Every project at a glance, under the reel. */
+
+.project-index {
+  grid-column: 2;
+  list-style: none;
+  margin-top: clamp(1rem, 3vw, 2rem);
+  border-top: 1px solid var(--ink);
+}
+
+.project-index a {
+  display: grid;
+  grid-template-columns: 1fr 9rem 5rem 4.5rem;
+  gap: 1rem;
+  align-items: baseline;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--rule);
+  text-decoration: none;
+  transition:
+    padding 0.3s var(--ease),
+    color 0.2s;
+}
+
+.project-index a:hover {
+  padding-left: 0.5rem;
+}
+
+.project-index a:hover .project-title {
+  color: var(--accent);
+}
+
+.index-kind {
+  color: var(--ink-2);
   font-size: 0.9375rem;
+}
+
+.index-meta {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+  text-align: right;
 }
 
 /* Project page */
@@ -494,6 +637,10 @@ a:hover > .sheet-frame {
 
 .sheet .sheet-frame {
   cursor: zoom-in;
+}
+
+.sheet.portrait {
+  max-width: 44rem;
 }
 
 .sheet figcaption {
@@ -630,8 +777,13 @@ a:hover > .sheet-frame {
     border-left: 0;
   }
 
-  .projects {
-    grid-template-columns: 1fr;
+  .project-index a {
+    grid-template-columns: 1fr auto;
+  }
+
+  .index-kind,
+  .project-index .index-meta:last-child {
+    display: none;
   }
 
   .sheet figcaption {
@@ -669,6 +821,13 @@ a:hover > .sheet-frame {
 
   .section-head {
     position: static;
+  }
+
+  .work .section-head,
+  .reel-controls,
+  .project-index {
+    grid-column: 1;
+    grid-row: auto;
   }
 
   .isolux {
