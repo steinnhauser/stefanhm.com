@@ -1,0 +1,34 @@
+name: Deploy
+
+# Pushes to main (and manual runs) publish the site/ folder, unchanged, to
+# the `gh-pages` branch, which GitHub Pages serves at https://stefanhm.com
+# (see site/CNAME). There is no build step.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy to gh-pages
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    # Every deploy writes to the same branch; never run two at once.
+    concurrency:
+      group: gh-pages-deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./site
+          publish_branch: gh-pages
+          user_name: github-actions[bot]
+          user_email: 41898282+github-actions[bot]@users.noreply.github.com
+          commit_message: "Deploy ${{ github.sha }}"

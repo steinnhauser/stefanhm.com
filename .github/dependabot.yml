@@ -1,0 +1,11 @@
+# Monthly update PR for the GitHub Actions in .github/workflows, grouped
+# into one PR. The site itself has no dependencies.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
