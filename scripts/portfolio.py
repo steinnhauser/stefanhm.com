@@ -44,6 +44,10 @@ from pathlib import Path
 import pymupdf
 from PIL import Image
 
+# The site's publishing rule: only lighting plans. A sheet is a lighting
+# plan when its title block's sheet title (Verkhluti) says so.
+REQUIRED_IN_TITLE = "lampaplan"
+
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "portfolio"
 SITE = ROOT / "site"
@@ -172,6 +176,8 @@ def problems(sheet: dict) -> str:
         return "Ekki teikningablað (prentun úr líkani)."
     if not sheet["number"]:
         return "Titilreitur fannst ekki."
+    if REQUIRED_IN_TITLE not in sheet["title"].lower():
+        return "Ekki lampaplan; aðeins lampaplön eru birt."
     return ""
 
 
@@ -224,19 +230,21 @@ def scan() -> None:
 
 
 def draft_header(sheets: list[dict]) -> str:
-    names = Counter(s["project"] for s in sheets if s["project"])
-    title = names.most_common(1)[0][0] if names else ""
+    # The title block's project name is often the address, so it is not
+    # used: every new project starts private, untitled and with TODOs.
     return (
-        "# One project of the portfolio. Edit freely: scan only appends new sheets.\n"
-        "# Sheets with publish = true are published by `make portfolio`.\n\n"
-        f"title = {toml_str(title)}\n"
-        'kind = ""      # e.g. "Íbúðarhús", "Veiðihús"\n'
-        'place = ""     # town or region, if the title should name one\n'
-        'summary = ""   # one or two sentences, shown on the project page\n'
-        "private = true # a home: the address is removed from published sheets\n"
-        'slug = ""      # URL name, required when private (never the address)\n'
-        'cover = ""     # drawing number of the sheet shown on the front page\n'
-        "redact = []    # more words to remove from published sheets\n"
+        "# Eitt verkefni í safninu. Aðeins lampaplön eru birt.\n"
+        "# make portfolio birtir blöð með publish = true; make scan bætir nýjum blöðum við.\n"
+        '# TODO(titill): almennt heiti án heimilisfangs, t.d. "Einbýlishús í Hafnarfirði".\n'
+        "# TODO(slóð): slug, nafn í vefslóð, t.d. einbylishus-hafnarfirdi (aldrei heimilisfangið).\n\n"
+        'title = ""\n'
+        'kind = ""      # t.d. "Íbúðarhús", "Veiðihús"\n'
+        'place = ""     # bær eða landshluti, ef heitið nefnir hann\n'
+        'summary = ""   # ein eða tvær setningar á verkefnasíðunni\n'
+        "private = true # heimili: heimilisfangið er fjarlægt af birtum blöðum\n"
+        'slug = ""\n'
+        'cover = ""     # teikningarnúmer blaðsins sem birtist á forsíðunni\n'
+        "redact = []    # fleiri orð sem á að fjarlægja af birtum blöðum\n"
     )
 
 
@@ -254,6 +262,8 @@ def build() -> None:
         # private project must set its own.
         if data.get("private") and not data.get("slug"):
             sys.exit(f"error: {manifest.relative_to(ROOT)} is private and needs a slug (its URL name)")
+        if not data.get("title"):
+            sys.exit(f"error: {manifest.relative_to(ROOT)} has no title")
         data["slug"] = data.get("slug") or manifest.parent.name
         projects.append((manifest.parent, data, sheets))
 
@@ -269,6 +279,15 @@ def build() -> None:
 
     projects.sort(key=lambda p: max(s["date"] for s in p[2]), reverse=True)
     write_index(projects)
+
+    todos = [
+        f"  {m.relative_to(ROOT)}: {line.strip().lstrip('# ')}"
+        for m in sorted([*SOURCE.glob("*.md"), *SOURCE.glob("*/project.toml")])
+        for line in m.read_text().splitlines()
+        if "TODO(" in line
+    ]
+    if todos:
+        print(f"{len(todos)} TODO left in portfolio/ (search for TODO):", *todos, sep="\n")
 
 
 def redact(page: pymupdf.Page, terms: set[str]) -> None:
@@ -299,6 +318,10 @@ def publish_sheet(pdf: Path, page_no: int, target: Path, number: str, data: dict
         doc.insert_pdf(src, from_page=page_no - 1, to_page=page_no - 1)
         page = doc[0]
 
+        # The publishing rule, checked on the drawing itself, not the manifest.
+        if REQUIRED_IN_TITLE not in read_sheet(page)["title"].lower():
+            sys.exit(f"error: {pdf.name}, page {page_no} is not a lighting plan; only lighting plans are published")
+
         # Every kennitala, with the "KT." label in front of it when there is one.
         ids = {m.group(0) for m in KENNITALA.finditer(page.get_text())}
         redact(page, {f"KT. {i}" for i in ids} | ids)
@@ -313,8 +336,12 @@ def publish_sheet(pdf: Path, page_no: int, target: Path, number: str, data: dict
             if left:
                 sys.exit(f"error: {left} still readable in {pdf.name}, page {page_no}")
 
-        # No metadata and no fresh file ID: the same drawing always gives
-        # the same bytes, so a rebuild does not churn the files in git.
+        # Nothing but the drawing: no annotations, links, attachments,
+        # scripts, hidden text, thumbnails or metadata (scrub also removes
+        # the XMP metadata that set_metadata does not reach). No fresh file
+        # ID either: the same drawing always gives the same bytes, so a
+        # rebuild does not churn the files in git.
+        doc.scrub()
         doc.set_metadata({})
         doc.save(target / f"{number}.pdf", garbage=4, deflate=True, clean=True, no_new_id=True)
 
@@ -470,14 +497,12 @@ def write_index(projects: list) -> None:
                 </span>
               </a>
             </li>""")
-        block = f"""<div class="section-body">
-          <div class="reel" aria-roledescription="hringekja" aria-label="Verkefni">
-            <ul class="reel-track">
+        block = f"""<div class="reel" aria-roledescription="hringekja" aria-label="Verkefni">
+          <ul class="reel-track">
 {chr(10).join(cards)}
-            </ul>
-          </div>
-          <div class="reel-ticks" hidden></div>
-        </div>"""
+          </ul>
+        </div>
+        <div class="reel-ticks" hidden></div>"""
     else:
         block = """<div class="section-body">
           <p class="empty">Teikningasafn er í vinnslu og birtist hér innan skamms.</p>

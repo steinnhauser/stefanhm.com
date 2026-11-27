@@ -31,7 +31,7 @@ function isoluxField(canvas, host) {
   let start = performance.now();
   let dim = 1;
   let frame = 0;
-  const pointer = { x: 0, y: 0, tx: 0, ty: 0, on: 0, target: 0 };
+  const pointer = { x: 0, y: 0, tx: 0, ty: 0, cx: 0, cy: 0, on: 0, target: 0 };
 
   function layout() {
     const r = canvas.getBoundingClientRect();
@@ -102,24 +102,32 @@ function isoluxField(canvas, host) {
       ctx.stroke();
     });
 
-    // Luminaire symbols: a circle with a cross, as on a drawing.
-    ctx.strokeStyle = ink;
-    lamps.forEach((l) => drawLuminaire(l.x, l.y, 0.25 + 0.5 * lampPower(l, now)));
-    if (pointer.on > 0.01) drawLuminaire(pointer.x, pointer.y, 0.75 * pointer.on);
+    // Luminaires as Stefán draws them on his lighting plans.
+    lamps.forEach((l, i) => drawLuminaire(l.x, l.y, `L${i + 1}`, 0.3 + 0.6 * lampPower(l, now)));
+    if (pointer.on > 0.01) drawLuminaire(pointer.x, pointer.y, `L${lamps.length + 1}`, 0.9 * pointer.on);
     ctx.globalAlpha = 1;
   }
 
-  function drawLuminaire(x, y, alpha) {
-    const r = 6;
-    const k = r * Math.SQRT1_2;
+  // The ceiling luminaire symbol from his plans: a ring with a cross whose
+  // arms reach past it, and the luminaire's type label beside it.
+  function drawLuminaire(x, y, label, alpha) {
+    const r = 6.5;
+    const arm = 10.5;
     ctx.globalAlpha = alpha;
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.moveTo(x - k, y - k);
-    ctx.lineTo(x + k, y + k);
-    ctx.moveTo(x + k, y - k);
-    ctx.lineTo(x - k, y + k);
+    ctx.moveTo(x - arm, y);
+    ctx.lineTo(x + arm, y);
+    ctx.moveTo(x, y - arm);
+    ctx.lineTo(x, y + arm);
     ctx.stroke();
+    ctx.lineWidth = 1;
+    ctx.fillStyle = ink;
+    ctx.globalAlpha = alpha * 0.7;
+    ctx.font = "500 10px 'Plex Mono', ui-monospace, monospace";
+    ctx.fillText(label, x + arm + 3, y - arm + 2);
   }
 
   // Marching squares. Corners: a top-left, b top-right, c bottom-right,
@@ -176,11 +184,19 @@ function isoluxField(canvas, host) {
     if (switchingOn || moving) kick();
   }
 
+  let onScreen = true;
   function kick() {
-    if (!frame) frame = requestAnimationFrame(tick);
+    if (!frame && onScreen) frame = requestAnimationFrame(tick);
   }
 
   function onScroll() {
+    // The cursor stays put on screen while the page moves under it.
+    if (pointer.target === 1) {
+      const r = canvas.getBoundingClientRect();
+      pointer.tx = pointer.cx - r.left;
+      pointer.ty = pointer.cy - r.top;
+      kick();
+    }
     const rect = host.getBoundingClientRect();
     const passed = clamp(-rect.top / Math.max(rect.height, 1));
     const next = 1 - 0.85 * passed;
@@ -196,25 +212,31 @@ function isoluxField(canvas, host) {
     layout();
     kick();
   }).observe(canvas);
+  new IntersectionObserver(([entry]) => {
+    onScreen = entry.isIntersecting;
+    kick();
+  }).observe(canvas);
 
   if (!reduceMotion) {
     addEventListener("scroll", onScroll, { passive: true });
-    // Listen on the whole window: the plot spans the full width, beyond
-    // the text column, so the light follows the cursor anywhere over it.
+    // Follow the cursor anywhere on the page. Its light only switches off
+    // over the header bar; further down it fades with distance, as real
+    // light does, so there is no edge where it pops out.
     addEventListener("pointermove", (e) => {
       if (e.pointerType !== "mouse") return;
-      const r = canvas.getBoundingClientRect();
-      const inside = e.clientY >= r.top && e.clientY <= r.bottom;
-      if (!inside) {
+      if (e.target.closest?.(".top")) {
         if (pointer.target !== 0) {
           pointer.target = 0;
           kick();
         }
         return;
       }
+      pointer.cx = e.clientX;
+      pointer.cy = e.clientY;
+      const r = canvas.getBoundingClientRect();
       pointer.tx = e.clientX - r.left;
       pointer.ty = e.clientY - r.top;
-      if (pointer.target === 0 && pointer.on < 0.01) {
+      if (pointer.on < 0.01) {
         pointer.x = pointer.tx;
         pointer.y = pointer.ty;
       }
@@ -230,13 +252,13 @@ function isoluxField(canvas, host) {
 }
 
 /* Project reel ---------------------------------------------------------------
-   One drawing per project, in the content column. While nobody is using
-   it, it glides one project to the left every few seconds and fades back
-   to the start after the last. Hovering, focusing or touching it stops
-   that. Then:
+   One drawing per project across the page, the current one centred and
+   lit, its neighbours dimmed on either side. While nobody is using it, it
+   moves on every few seconds and fades back to the start after the last.
+   Hovering, focusing or touching it stops that. Then:
      - the wheel or a trackpad swipe steps project by project,
      - a mouse can drag it,
-     - clicking a project that is only partly in view brings it in,
+     - clicking a dimmed neighbour brings it to the centre,
      - the ruler ticks below jump to a project.
    At either end the wheel scrolls the page again. */
 
@@ -248,18 +270,16 @@ function projectReel(reel, ticks) {
   let visible = false;
   let wheelLock = 0;
 
-  const atStart = () => reel.scrollLeft <= 2;
-  const atEnd = () => reel.scrollLeft + reel.clientWidth >= reel.scrollWidth - 2;
+  const centre = (it) => it.offsetLeft + it.offsetWidth / 2;
+  const leftFor = (it) => centre(it) - reel.clientWidth / 2;
   const current = () => {
-    if (atEnd()) return items.length - 1;
+    const mid = reel.scrollLeft + reel.clientWidth / 2;
     let best = 0;
     items.forEach((it, i) => {
-      if (Math.abs(it.offsetLeft - reel.scrollLeft) < Math.abs(items[best].offsetLeft - reel.scrollLeft)) best = i;
+      if (Math.abs(centre(it) - mid) < Math.abs(centre(items[best]) - mid)) best = i;
     });
     return best;
   };
-  const fullyVisible = (it) =>
-    it.offsetLeft >= reel.scrollLeft - 1 && it.offsetLeft + it.offsetWidth <= reel.scrollLeft + reel.clientWidth + 1;
 
   function show(i) {
     if (i >= items.length || i < 0) {
@@ -267,14 +287,14 @@ function projectReel(reel, ticks) {
       const target = i < 0 ? items.length - 1 : 0;
       reel.classList.add("is-fading");
       setTimeout(() => {
-        reel.scrollTo({ left: items[target].offsetLeft, behavior: "instant" });
+        reel.scrollTo({ left: leftFor(items[target]), behavior: "instant" });
         reel.classList.remove("is-fading");
       }, 450);
       return;
     }
-    reel.scrollTo({ left: items[i].offsetLeft, behavior: reduceMotion ? "instant" : "smooth" });
+    reel.scrollTo({ left: leftFor(items[i]), behavior: reduceMotion ? "instant" : "smooth" });
   }
-  const step = (dir) => show(dir > 0 && atEnd() ? items.length : current() + dir);
+  const step = (dir) => show(current() + dir);
 
   // Ruler ticks: one per project, the current one long and lit.
   const marks = items.map((it, i) => {
@@ -291,9 +311,8 @@ function projectReel(reel, ticks) {
   function update() {
     queued = false;
     const i = current();
+    items.forEach((it, k) => it.classList.toggle("is-current", k === i));
     marks.forEach((m, k) => m.toggleAttribute("aria-current", k === i));
-    reel.classList.toggle("at-start", atStart());
-    reel.classList.toggle("at-end", atEnd());
   }
   const request = () => {
     if (!queued) {
@@ -331,7 +350,8 @@ function projectReel(reel, ticks) {
     (e) => {
       if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; // pinch, or a sideways swipe
       const dir = Math.sign(e.deltaY);
-      if ((dir > 0 && atEnd()) || (dir < 0 && atStart())) return;
+      const i = current();
+      if ((dir > 0 && i === items.length - 1) || (dir < 0 && i === 0)) return;
       e.preventDefault();
       if (performance.now() < wheelLock) return;
       wheelLock = performance.now() + 380;
@@ -344,7 +364,7 @@ function projectReel(reel, ticks) {
   let drag = null;
   reel.addEventListener("pointerdown", (e) => {
     if (e.pointerType !== "mouse" || e.button !== 0) return;
-    drag = { x: e.clientX, left: reel.scrollLeft, moved: false, id: e.pointerId };
+    drag = { x: e.clientX, left: reel.scrollLeft, from: current(), moved: false, id: e.pointerId };
   });
   reel.addEventListener("pointermove", (e) => {
     if (!drag) return;
@@ -360,11 +380,10 @@ function projectReel(reel, ticks) {
     if (!drag) return;
     if (drag.moved) {
       reel.classList.remove("is-dragging");
-      // Settle on the project the drag was heading for.
-      const dir = Math.sign(drag.x - e.clientX);
+      // A short pull is enough to move on by one; a long one lands where it is.
       const i = current();
-      const off = reel.scrollLeft - items[i].offsetLeft;
-      show(dir > 0 && off > 8 ? i + 1 : dir < 0 && off < -8 ? i - 1 : i);
+      const dir = Math.sign(drag.x - e.clientX);
+      show(i === drag.from && Math.abs(drag.x - e.clientX) > 40 ? i + dir : i);
       // The click that ends a drag is not a click on the project.
       reel.addEventListener("click", (c) => c.preventDefault(), { capture: true, once: true });
     }
@@ -373,15 +392,18 @@ function projectReel(reel, ticks) {
   reel.addEventListener("pointerup", endDrag);
   reel.addEventListener("pointercancel", endDrag);
 
-  // A project only partly in view comes into view on the first click.
+  // A dimmed neighbour comes to the centre on the first click.
   items.forEach((it, i) => {
     it.querySelector("a").addEventListener("click", (e) => {
-      if (!fullyVisible(it)) {
+      if (i !== current()) {
         e.preventDefault();
         show(i);
       }
     });
   });
+
+  // Start centred on the first project.
+  reel.scrollTo({ left: leftFor(items[0]), behavior: "instant" });
 
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;

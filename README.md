@@ -69,7 +69,15 @@ and a neutral `slug` for the URL (the folder name is often the address).
 For those, the build also removes the title block's project and file
 name fields, the street name, and any words listed under `redact`. The
 build stops if a kennitala or any of those words is still readable in a
-published PDF. Only lighting plans (lampaplön) are published for homes. Both commands need [uv](https://docs.astral.sh/uv/), which
+published PDF.
+
+Only lighting plans (lampaplön) are published. `make scan` notes every
+other page as unpublishable, and `make portfolio` refuses a sheet whose
+title block does not say LAMPAPLAN, whatever its manifest says. Published
+PDFs are also scrubbed of annotations, links, attachments, hidden text
+and metadata, and the build is reproducible: unchanged drawings give
+byte-identical files. It ends by listing the open `TODO(...)` items in
+`portfolio/`. Both commands need [uv](https://docs.astral.sh/uv/), which
 installs the two pinned libraries (PyMuPDF and Pillow) on first use. The
 deployed site does not need them.
 

@@ -437,52 +437,27 @@ a:hover > .sheet-frame {
   letter-spacing: -0.01em;
 }
 
-/* Front page: the project reel. One drawing per project, sharing the
-   content column with the rest of the page. The edges fade only where
-   there is more to see: --fade-l and --fade-r animate to 0 at the ends. */
-
-@property --fade-l {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-
-@property --fade-r {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
+/* Front page: the project reel. One drawing per project across the page,
+   the current one centred and lit, its neighbours smaller, grey and dim,
+   like luminaires switched off. Padding on both sides lets the first and
+   last projects reach the centre. */
 
 .reel {
-  --reel-h: clamp(10.5rem, 17vw, 15rem);
-  --fade-l: 3rem;
-  --fade-r: 5rem;
+  --card-w: clamp(15rem, 34vw, 27rem);
+  grid-column: 1 / -1;
   position: relative;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
-  /* Room for the hover lift and the paper shadow. */
-  padding: 0.75rem 0 0.5rem;
-  margin-top: -0.75rem;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
-  transition:
-    opacity 0.45s var(--ease),
-    --fade-l 0.4s var(--ease),
-    --fade-r 0.4s var(--ease);
+  padding: 1rem calc(50% - var(--card-w) / 2) 0.5rem;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 4rem, #000 calc(100% - 4rem), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 4rem, #000 calc(100% - 4rem), transparent);
+  transition: opacity 0.45s var(--ease);
 }
 
 .reel::-webkit-scrollbar {
   display: none;
-}
-
-.reel.at-start {
-  --fade-l: 0px;
-}
-
-.reel.at-end {
-  --fade-r: 0px;
 }
 
 .reel.is-fading {
@@ -502,12 +477,13 @@ a:hover > .sheet-frame {
 .reel-track {
   list-style: none;
   display: flex;
-  gap: clamp(1.25rem, 2.5vw, 2rem);
+  gap: clamp(1rem, 2.5vw, 2.25rem);
   width: max-content;
 }
 
 .reel-item {
-  scroll-snap-align: start;
+  width: var(--card-w);
+  scroll-snap-align: center;
 }
 
 .reel-item a {
@@ -516,25 +492,74 @@ a:hover > .sheet-frame {
   -webkit-user-drag: none;
 }
 
+.reel-item .sheet-frame {
+  transform: scale(0.9);
+  opacity: 0.42;
+  filter: grayscale(1);
+  transition:
+    transform 0.6s var(--ease),
+    opacity 0.6s var(--ease),
+    filter 0.6s var(--ease),
+    box-shadow 0.6s var(--ease),
+    outline-color 0.6s;
+}
+
+.reel-item:not(.is-current) .sheet-frame {
+  box-shadow: none;
+}
+
+.reel-item:not(.is-current) a:hover .sheet-frame {
+  opacity: 0.65;
+  transform: scale(0.9);
+}
+
+.reel-item.is-current .sheet-frame {
+  transform: none;
+  opacity: 1;
+  filter: none;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 26px 50px -24px rgb(0 0 0 / 0.3);
+}
+
+.reel-item.is-current a:hover .sheet-frame {
+  transform: translateY(-3px);
+}
+
+/* Without JavaScript nothing is marked current: show everything lit. */
+.reel:not(:has(.is-current)) .sheet-frame {
+  transform: none;
+  opacity: 1;
+  filter: none;
+}
+
 .reel-item .sheet-frame img {
-  width: auto;
-  height: var(--reel-h);
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.414;
+  object-fit: contain;
   -webkit-user-drag: none;
 }
 
-/* The caption never makes a card wider than its drawing. */
 .reel-caption {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   gap: 1rem;
-  width: 0;
-  min-width: 100%;
-  margin-top: 0.85rem;
+  margin-top: 1rem;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition:
+    opacity 0.5s var(--ease),
+    transform 0.5s var(--ease);
+}
+
+.reel-item.is-current .reel-caption,
+.reel:not(:has(.is-current)) .reel-caption {
+  opacity: 1;
+  transform: none;
 }
 
 .reel-title {
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 500;
   letter-spacing: -0.005em;
   white-space: nowrap;
@@ -559,10 +584,12 @@ a:hover > .sheet-frame {
    though only a hairline shows. */
 
 .reel-ticks {
+  grid-column: 1 / -1;
   display: flex;
+  justify-content: center;
   align-items: flex-end;
   height: 1.75rem;
-  margin: 1.25rem 0 0 -0.4375rem; /* first hairline on the column edge */
+  margin-top: 0.5rem;
 }
 
 .reel-ticks button {
@@ -845,6 +872,10 @@ a:hover > .sheet-frame {
 @media (max-width: 36rem) {
   .top nav {
     display: none;
+  }
+
+  .reel {
+    --card-w: 74vw;
   }
 
   .entries {
