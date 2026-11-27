@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- A dark tile with the gold full stop the page heading ends with. -->
-  <rect width="64" height="64" rx="14" fill="#131316"/>
-  <circle cx="32" cy="32" r="12" fill="#f0b860"/>
+  <!-- An ink tile with the warm accent dot that marks the page's labels. -->
+  <rect width="64" height="64" rx="14" fill="#16171a"/>
+  <circle cx="32" cy="32" r="11" fill="#d97a1f"/>
 </svg>

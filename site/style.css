@@ -1,85 +1,373 @@
-/* One stylesheet, system fonts only: nothing to download, nothing to update.
-   Dark by default, with a light variant when the visitor's system asks. */
+/* stefanhm.com: paper-white, typography first, details borrowed from a
+   drawing sheet (hairline rules, monospaced labels, a title-block row of
+   facts). One sans and one mono, both IBM Plex, self-hosted. */
 
-:root {
-  --bg: #131316;
-  --text: #eef1f8;
-  --muted: #a4acbf;
-  --accent: #f0b860;
-  --link: #8fa8dc;
-  font-family:
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    Roboto,
-    sans-serif;
-  line-height: 1.6;
+@font-face {
+  font-family: "Plex Sans";
+  src: url("/fonts/plex-sans.woff2") format("woff2");
+  font-weight: 100 700;
+  font-display: swap;
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    --bg: #fbfaf7;
-    --text: #1a1c22;
-    --muted: #5a6172;
-    --accent: #c47f12;
-    --link: #3f5787;
-  }
+@font-face {
+  font-family: "Plex Mono";
+  src: url("/fonts/plex-mono-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Plex Mono";
+  src: url("/fonts/plex-mono-500.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+
+:root {
+  --paper: #fbfbf9;
+  --ink: #16171a;
+  --ink-2: #5b5f68;
+  --ink-3: #8e929b;
+  --rule: #e3e3df;
+  --accent: #d97a1f; /* warm light: used only for small marks */
+
+  --sans: "Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  --gutter: clamp(1.25rem, 4vw, 3rem);
+  --label: 12rem;
 }
 
 * {
   box-sizing: border-box;
 }
 
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   margin: 0;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  background: var(--bg);
-  color: var(--text);
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1rem/1.6 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-main,
-footer {
-  width: 100%;
-  max-width: 40rem;
-  margin: 0 auto;
-  padding: 0 1.5rem;
-}
-
-main {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-h1 {
-  margin: 0 0 0.5rem;
-  font-size: clamp(2rem, 6vw, 3rem);
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-}
-
-.dot {
-  color: var(--accent);
-}
-
-p {
-  margin: 0 0 1rem;
-  color: var(--muted);
+::selection {
+  background: var(--ink);
+  color: var(--paper);
 }
 
 a {
-  color: var(--link);
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
 }
 
-a:hover,
 a:focus-visible {
-  color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 
-footer p {
+h1,
+h2,
+h3,
+p,
+ol,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+
+.wrap {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+/* Monospaced labels share one style. */
+.top nav a,
+.eyebrow,
+.facts dt,
+.num,
+.when,
+.foot {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Header */
+
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--rule);
+}
+
+.top-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  height: 3.75rem;
+}
+
+.mark {
+  font-weight: 500;
+  font-size: 0.9375rem;
+  letter-spacing: -0.005em;
+  text-decoration: none;
+}
+
+.top nav {
+  display: flex;
+  gap: 2rem;
+}
+
+.top nav a {
+  color: var(--ink-2);
+  text-decoration: none;
+  transition: color 0.15s;
+}
+
+.top nav a:hover {
+  color: var(--ink);
+}
+
+/* Hero */
+
+.hero {
+  padding: clamp(5rem, 14vw, 10rem) 0 clamp(4rem, 8vw, 6rem);
+}
+
+.eyebrow {
+  color: var(--ink-2);
+  margin-bottom: 1.75rem;
+}
+
+.eyebrow::before {
+  content: "";
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.75rem;
+  border-radius: 50%;
+  background: var(--accent);
+  vertical-align: 0.05em;
+}
+
+.sep {
+  margin: 0 0.6em;
+  color: var(--ink-3);
+}
+
+h1 {
+  font-size: clamp(2.5rem, 7.5vw, 5.5rem);
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  max-width: 12ch;
+}
+
+.lede {
+  margin-top: 2rem;
+  max-width: 34rem;
+  font-size: clamp(1.0625rem, 1.6vw, 1.25rem);
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+/* The facts row reads like the title block of a drawing. */
+.facts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: clamp(3.5rem, 8vw, 6rem);
+  border-top: 1px solid var(--ink);
+}
+
+.facts > div {
+  padding: 1rem 1.25rem 0 0;
+}
+
+.facts > div + div {
+  padding-left: 1.25rem;
+  border-left: 1px solid var(--rule);
+}
+
+.facts dt {
+  color: var(--ink-3);
+  margin-bottom: 0.5rem;
+}
+
+.facts dd {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+/* Sections: a label column and a content column. */
+
+.section {
+  display: grid;
+  grid-template-columns: var(--label) 1fr;
+  gap: 2rem;
+  padding: clamp(3.5rem, 7vw, 5.5rem) 0;
+  border-top: 1px solid var(--rule);
+}
+
+.section-head {
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  align-self: start;
+  position: sticky;
+  top: 6rem;
+}
+
+.num {
+  display: block;
+  color: var(--accent);
+  margin-bottom: 0.25rem;
+}
+
+.empty {
+  color: var(--ink-2);
+  max-width: 34rem;
+}
+
+/* Timeline entries */
+
+.entries {
+  list-style: none;
+}
+
+.entries li {
+  display: grid;
+  grid-template-columns: 9rem 1fr;
+  gap: 1.5rem;
   padding: 1.5rem 0;
-  font-size: 0.875rem;
+  border-top: 1px solid var(--rule);
+}
+
+.entries li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.when {
+  color: var(--ink-3);
+  padding-top: 0.2rem;
+  white-space: nowrap;
+}
+
+.entries h3 {
+  font-size: 1.0625rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  margin-bottom: 0.35rem;
+}
+
+.where {
+  font-weight: 400;
+  color: var(--ink-3);
+  margin-left: 0.5rem;
+}
+
+.entries p {
+  color: var(--ink-2);
+  max-width: 38rem;
+}
+
+/* Contact */
+
+.contact {
+  font-size: clamp(1.375rem, 3.2vw, 2.25rem);
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  background: linear-gradient(var(--accent), var(--accent)) 0 100% / 0 1px no-repeat;
+  transition: background-size 0.3s ease;
+  overflow-wrap: anywhere;
+}
+
+.contact:hover {
+  background-size: 100% 1px;
+}
+
+/* Footer */
+
+.foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.5rem 0 2.5rem;
+  border-top: 1px solid var(--ink);
+  color: var(--ink-3);
+}
+
+/* Not found */
+
+.notfound {
+  min-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.5rem;
+}
+
+/* Small screens */
+
+@media (max-width: 52rem) {
+  .facts {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .facts > div:nth-child(3) {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .facts > div:nth-child(n + 3) {
+    margin-top: 1rem;
+    border-top: 1px solid var(--rule);
+  }
+
+  .section {
+    grid-template-columns: 1fr;
+  }
+
+  .section-head {
+    position: static;
+  }
+}
+
+@media (max-width: 36rem) {
+  .top nav {
+    display: none;
+  }
+
+  .entries li {
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
+  }
+
+  .where {
+    display: block;
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }

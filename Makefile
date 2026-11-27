@@ -7,5 +7,5 @@ PORT ?= 8000
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-6s %s\n", $$1, $$2}'
 
-run: ## Serve site/ at http://localhost:8000 (make run PORT=3000 to change it)
-	python3 -m http.server $(PORT) --directory site
+run: ## Preview at http://localhost:8000 with live reload (make run PORT=3000 to change it)
+	python3 scripts/serve.py --port $(PORT)

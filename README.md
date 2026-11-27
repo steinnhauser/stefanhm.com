@@ -1,6 +1,8 @@
 # stefanhm.com
 
-The website served at <https://stefanhm.com>.
+Portfolio of Stefán Hauser Magnússon, electrical designer (rafiðnfræðingur
+and master electrician), served at <https://stefanhm.com>. The site is in
+Icelandic.
 
 It is plain HTML and CSS with no build step and no dependencies, so there
 is nothing to install or upgrade. What is in [`site/`](site/) is exactly
@@ -12,8 +14,10 @@ what gets published.
 | ------------------------------ | ------------------------------------------------------- |
 | `site/index.html`              | The page.                                               |
 | `site/404.html`                | Shown by GitHub Pages for any unknown address.          |
-| `site/style.css`               | The only stylesheet (system fonts, dark and light).     |
+| `site/style.css`               | The only stylesheet.                                    |
+| `site/fonts/`                  | IBM Plex Sans and Mono, self-hosted (SIL OFL 1.1).      |
 | `site/favicon.svg`             | The browser tab icon.                                   |
+| `scripts/serve.py`             | Local preview server with live reload.                  |
 | `site/CNAME`                   | Tells GitHub Pages to serve the site at `stefanhm.com`. |
 | `.github/workflows/deploy.yml` | Publishes `site/` to the `gh-pages` branch.             |
 | `.github/dependabot.yml`       | Monthly update PR for the workflow's actions.           |
@@ -23,8 +27,12 @@ what gets published.
 Requires Python 3 and `make`.
 
 ```sh
-make run    # http://localhost:8000
+make run    # http://localhost:8000, opens a browser tab
 ```
+
+The preview server serves `site/` the way GitHub Pages does (clean URLs,
+`404.html` for unknown paths) and reloads the browser tab whenever a file
+under `site/` is saved. It uses only the Python standard library.
 
 ## Deployment
 
