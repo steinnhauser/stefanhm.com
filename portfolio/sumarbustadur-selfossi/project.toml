@@ -1,0 +1,24 @@
+# Eitt verkefni í safninu. Aðeins lampaplön eru geymd hér og birt.
+# make portfolio birtir blöð með publish = true; make scan bætir nýjum blöðum við.
+
+title = "Sumarbústaður á Selfossi"
+kind = "Sumarbústaður"
+place = "Selfoss"
+summary = "Raflagnahönnun fyrir sumarbústað á einni hæð. Hér er lampaplanið."
+private = true
+slug = "sumarbustadur-selfossi"
+cover = ""
+redact = []
+
+[[sheets]]
+number = "01_15_01"
+title = "Lampaplan"
+scale = "1:50"
+date = "2026-07-21"
+design = "HKE, SHM"
+drawn = "SHM"
+checked = "HKE"
+source = "01_15_01.pdf"
+page = 1
+publish = true
+note = ""

@@ -1,2 +1,5 @@
 CV_SHM.pdf
-portfolio/
+
+# The drawings as received carry addresses and a kennitala; only the
+# blacked-out copies in site/verkefni/ are published. The manifests are tracked.
+portfolio/**/*.pdf

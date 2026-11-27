@@ -750,22 +750,39 @@ a:hover > .sheet-frame {
   font-size: 0.875rem;
 }
 
-/* Contact */
+/* Contact: set like the rest of the page, a label column in mono beside
+   the value, between hairlines, aligned with the timeline text above. */
 
 .contact {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.5rem;
+  border-top: 1px solid var(--rule);
+}
+
+.contact > div {
+  display: grid;
+  grid-template-columns: 8.5rem 1fr;
+  gap: 0 2.5rem;
+  align-items: baseline;
+  padding: 1.1rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.contact dt {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
 }
 
 .contact a {
-  font-size: clamp(1.375rem, 3.2vw, 2.25rem);
-  letter-spacing: -0.02em;
-  line-height: 1.3;
+  font-size: 1.0625rem;
+  letter-spacing: -0.005em;
   text-decoration: none;
   background: linear-gradient(var(--accent), var(--accent)) 0 100% / 0 1px no-repeat;
-  transition: background-size 0.4s var(--ease);
+  padding-bottom: 0.1em;
+  transition:
+    background-size 0.4s var(--ease),
+    color 0.3s;
   overflow-wrap: anywhere;
 }
 
@@ -905,6 +922,11 @@ a:hover > .sheet-frame {
   .where {
     display: block;
     margin-left: 0;
+  }
+
+  .contact > div {
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
   }
 
   .key {

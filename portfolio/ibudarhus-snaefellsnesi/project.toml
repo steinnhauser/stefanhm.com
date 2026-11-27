@@ -1,0 +1,37 @@
+# Eitt verkefni í safninu. Aðeins lampaplön eru geymd hér og birt.
+# make portfolio birtir blöð með publish = true; make scan bætir nýjum blöðum við.
+
+title = "Íbúðarhús á Snæfellsnesi"
+kind = "Íbúðarhús"
+place = "Snæfellsnes"
+summary = "Raflagnahönnun fyrir íbúðarhús á tveimur hæðum. Hér eru lampaplön beggja hæða."
+private = true
+slug = "ibudarhus-snaefellsnesi"
+cover = ""
+redact = []
+
+[[sheets]]
+number = "00_15_01"
+title = "Lampaplan, neðri hæð"
+scale = "1:50"
+date = "2025-06-05"
+design = "HKE,SHM"
+drawn = "SHM"
+checked = "HKE"
+source = "00_15_01.pdf"
+page = 1
+publish = true
+note = ""
+
+[[sheets]]
+number = "01_15_01"
+title = "Lampaplan, efri hæð"
+scale = "1:50"
+date = "2025-06-05"
+design = "HKE,SHM"
+drawn = "SHM"
+checked = "HKE"
+source = "01_15_01.pdf"
+page = 1
+publish = true
+note = ""

@@ -1,0 +1,37 @@
+# Eitt verkefni í safninu. Aðeins lampaplön eru geymd hér og birt.
+# make portfolio birtir blöð með publish = true; make scan bætir nýjum blöðum við.
+
+title = "Einbýlishús í Laugardal"
+kind = "Einbýlishús"
+place = "Laugardalur"
+summary = "Raflagnahönnun fyrir einbýlishús á tveimur hæðum með bílskúr. Hér eru lampaplön beggja hæða."
+private = true
+slug = "einbylishus-laugardal"
+cover = ""
+redact = []
+
+[[sheets]]
+number = "01_15_01"
+title = "Lampaplan, 1. hæð"
+scale = "1:50"
+date = "2025-04-02"
+design = "HKE,SHM"
+drawn = "SHM"
+checked = "HKE"
+source = "01_15_01.pdf"
+page = 1
+publish = true
+note = ""
+
+[[sheets]]
+number = "01_15_02"
+title = "Lampaplan, 2. hæð"
+scale = "1:50"
+date = "2025-04-02"
+design = "HKE,SHM"
+drawn = "SHM"
+checked = "HKE"
+source = "01_15_02.pdf"
+page = 1
+publish = true
+note = ""

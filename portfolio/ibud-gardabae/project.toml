@@ -1,0 +1,24 @@
+# Eitt verkefni í safninu. Aðeins lampaplön eru geymd hér og birt.
+# make portfolio birtir blöð með publish = true; make scan bætir nýjum blöðum við.
+
+title = "Íbúð í Garðabæ"
+kind = "Íbúð"
+place = "Garðabær"
+summary = "Raflagnahönnun fyrir íbúð í fjölbýlishúsi. Hér er lampaplanið."
+private = true
+slug = "ibud-gardabae"
+cover = ""
+redact = []
+
+[[sheets]]
+number = "01_15_01"
+title = "Lampaplan"
+scale = "1:50"
+date = "2026-02-19"
+design = "HKE, SHM"
+drawn = "SHM"
+checked = "HKE"
+source = "01_15_01.pdf"
+page = 1
+publish = true
+note = ""

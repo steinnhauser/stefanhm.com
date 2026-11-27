@@ -475,7 +475,7 @@ def project_page(slug: str, data: dict, sheets: list[dict]) -> str:
 
     <footer class="wrap">
       <div class="foot">
-        <span>Stefán Hauser Magnússon</span>
+        <span>© 2026 Stefán Hauser Magnússon</span>
         <span>stefanhm.com</span>
       </div>
     </footer>

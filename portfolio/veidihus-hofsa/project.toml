@@ -1,0 +1,77 @@
+# Eitt verkefni í safninu. Aðeins lampaplön eru geymd hér og birt.
+# make portfolio birtir blöð með publish = true; make scan bætir nýjum blöðum við.
+# Ekki heimili: veiðihús (rekstur). Nafnið Hofsá stendur á teikningunum.
+
+title = "Veiðihús við Hofsá"
+kind = "Veiðihús"
+place = ""
+summary = "Útboðsteikningar raflagna fyrir veiðihús, 38 blöð. Hér eru lampaplön allra hæða."
+private = false
+slug = "veidihus-hofsa"
+cover = "01_15_01"
+redact = []
+
+[[sheets]]
+number = "00_15_01"
+title = "Lampaplan, kjallari"
+scale = "1:50"
+date = "2026-05-11"
+design = "HKE"
+drawn = "SHM"
+checked = "HKE"
+source = "00_15_01.pdf"
+page = 1
+publish = true
+note = ""
+
+[[sheets]]
+number = "01_15_01"
+title = "Lampaplan, jarðhæð"
+scale = "1:50"
+date = "2026-05-11"
+design = "HKE"
+drawn = "SHM"
+checked = "HKE"
+source = "01_15_01.pdf"
+page = 1
+publish = true
+note = ""
+
+[[sheets]]
+number = "01_15_02"
+title = "Lampaplan, jarðhæð"
+scale = "1:50"
+date = "2026-05-11"
+design = "HKE"
+drawn = "SHM"
+checked = "HKE"
+source = "01_15_02.pdf"
+page = 1
+publish = true
+note = ""
+
+[[sheets]]
+number = "01_15_03"
+title = "Lampaplan, jarðhæð"
+scale = "1:50"
+date = "2026-05-11"
+design = "HKE"
+drawn = "SHM"
+checked = "HKE"
+source = "01_15_03.pdf"
+page = 1
+publish = true
+note = ""
+
+[[sheets]]
+number = "02_15_01"
+title = "Lampaplan, 2. hæð"
+scale = "1:50"
+date = "2026-05-11"
+design = "HKE"
+drawn = "SHM"
+checked = "HKE"
+source = "02_15_01.pdf"
+page = 1
+publish = true
+note = ""
