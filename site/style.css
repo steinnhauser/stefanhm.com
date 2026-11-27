@@ -3,7 +3,7 @@
    facts) and from lighting design (an isolux plot in the hero, the
    career timeline as a cable run). One sans and one mono, both IBM Plex,
    self-hosted. Motion (main.js) is limited to the hero's light and the
-   drawing reel. */
+   project reel. */
 
 @font-face {
   font-family: "Plex Sans";
@@ -300,6 +300,11 @@ h1 {
   border-top: 1px solid var(--rule);
 }
 
+/* A grid item may otherwise grow to fit wide content such as the reel. */
+.section-body {
+  min-width: 0;
+}
+
 .section-head {
   font-size: 1rem;
   font-weight: 500;
@@ -432,51 +437,72 @@ a:hover > .sheet-frame {
   letter-spacing: -0.01em;
 }
 
-/* Front page: the drawing reel spans the window, aligned on the left with
-   the page's content. Sheets keep one height and their own proportions. */
+/* Front page: the project reel. One drawing per project, sharing the
+   content column with the rest of the page. The edges fade only where
+   there is more to see: --fade-l and --fade-r animate to 0 at the ends. */
 
-.work {
-  --inset: max(var(--gutter), calc((100vw - 72rem) / 2 + var(--gutter)));
-  --reel-h: clamp(13rem, 24vw, 21rem);
+@property --fade-l {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
 }
 
-.work .section-head {
-  grid-column: 1;
-  grid-row: 1;
-}
-
-.reel-controls {
-  grid-column: 2;
-  grid-row: 1;
-  align-self: end;
+@property --fade-r {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
 }
 
 .reel {
-  grid-column: 1 / -1;
-  margin-inline: calc(50% - 50vw);
-  padding: 0.75rem var(--inset) 1.5rem;
-  scroll-padding-inline: var(--inset);
+  --reel-h: clamp(10.5rem, 17vw, 15rem);
+  --fade-l: 3rem;
+  --fade-r: 5rem;
+  position: relative;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--gutter), #000 calc(100% - 6rem), transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 var(--gutter), #000 calc(100% - 6rem), transparent);
-  transition: opacity 0.45s var(--ease);
+  /* Room for the hover lift and the paper shadow. */
+  padding: 0.75rem 0 0.5rem;
+  margin-top: -0.75rem;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+  transition:
+    opacity 0.45s var(--ease),
+    --fade-l 0.4s var(--ease),
+    --fade-r 0.4s var(--ease);
 }
 
 .reel::-webkit-scrollbar {
   display: none;
 }
 
+.reel.at-start {
+  --fade-l: 0px;
+}
+
+.reel.at-end {
+  --fade-r: 0px;
+}
+
 .reel.is-fading {
   opacity: 0;
+}
+
+.reel.is-dragging {
+  scroll-snap-type: none;
+  cursor: grabbing;
+  user-select: none;
+}
+
+.reel.is-dragging a {
+  cursor: grabbing;
 }
 
 .reel-track {
   list-style: none;
   display: flex;
-  gap: clamp(1.25rem, 2.5vw, 2.25rem);
+  gap: clamp(1.25rem, 2.5vw, 2rem);
   width: max-content;
 }
 
@@ -487,106 +513,98 @@ a:hover > .sheet-frame {
 .reel-item a {
   display: block;
   text-decoration: none;
+  -webkit-user-drag: none;
 }
 
 .reel-item .sheet-frame img {
   width: auto;
   height: var(--reel-h);
+  -webkit-user-drag: none;
 }
 
+/* The caption never makes a card wider than its drawing. */
 .reel-caption {
   display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  margin-top: 1rem;
-  max-width: calc(var(--reel-h) * 1.414);
-}
-
-.reel-sheet {
-  color: var(--ink-3);
-  font-size: 0.875rem;
-}
-
-.reel-controls {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-.reel-count {
-  margin-right: auto;
-  font-family: var(--mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.06em;
-  color: var(--ink-3);
-  font-variant-numeric: tabular-nums;
-}
-
-.reel-controls button {
-  width: 2.5rem;
-  height: 2.5rem;
-  border: 1px solid var(--rule);
-  border-radius: 50%;
-  background: transparent;
-  color: var(--ink-2);
-  font: 400 1rem/1 var(--sans);
-  cursor: pointer;
-  transition:
-    border-color 0.2s,
-    color 0.2s;
-}
-
-.reel-controls button:hover {
-  border-color: var(--ink);
-  color: var(--ink);
-}
-
-.reel-controls button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-/* Every project at a glance, under the reel. */
-
-.project-index {
-  grid-column: 2;
-  list-style: none;
-  margin-top: clamp(1rem, 3vw, 2rem);
-  border-top: 1px solid var(--ink);
-}
-
-.project-index a {
-  display: grid;
-  grid-template-columns: 1fr 9rem 5rem 4.5rem;
-  gap: 1rem;
+  justify-content: space-between;
   align-items: baseline;
-  padding: 0.9rem 0;
-  border-bottom: 1px solid var(--rule);
-  text-decoration: none;
-  transition:
-    padding 0.3s var(--ease),
-    color 0.2s;
+  gap: 1rem;
+  width: 0;
+  min-width: 100%;
+  margin-top: 0.85rem;
 }
 
-.project-index a:hover {
-  padding-left: 0.5rem;
+.reel-title {
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 0.3s;
 }
 
-.project-index a:hover .project-title {
+.reel-item a:hover .reel-title {
   color: var(--accent);
 }
 
-.index-kind {
-  color: var(--ink-2);
-  font-size: 0.9375rem;
-}
-
-.index-meta {
+.reel-year {
   font-family: var(--mono);
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.06em;
   color: var(--ink-3);
-  text-align: right;
+}
+
+/* Ruler ticks under the reel, like the scale bar on a drawing: one per
+   project, the current one long and lit. Each tick is a generous target
+   though only a hairline shows. */
+
+.reel-ticks {
+  display: flex;
+  align-items: flex-end;
+  height: 1.75rem;
+  margin: 1.25rem 0 0 -0.4375rem; /* first hairline on the column edge */
+}
+
+.reel-ticks button {
+  position: relative;
+  width: 0.875rem;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.reel-ticks button::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 1px;
+  height: 0.45rem;
+  background: var(--ink-3);
+  opacity: 0.6;
+  transition:
+    height 0.35s var(--ease),
+    background 0.35s,
+    opacity 0.35s;
+}
+
+.reel-ticks button:hover::after {
+  height: 0.75rem;
+  background: var(--ink);
+  opacity: 1;
+}
+
+.reel-ticks button[aria-current]::after {
+  height: 1rem;
+  background: var(--accent);
+  opacity: 1;
+}
+
+.reel-ticks button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 /* Project page */
@@ -777,14 +795,6 @@ a:hover > .sheet-frame {
     border-left: 0;
   }
 
-  .project-index a {
-    grid-template-columns: 1fr auto;
-  }
-
-  .index-kind,
-  .project-index .index-meta:last-child {
-    display: none;
-  }
 
   .sheet figcaption {
     grid-template-columns: 1fr auto;
@@ -823,12 +833,7 @@ a:hover > .sheet-frame {
     position: static;
   }
 
-  .work .section-head,
-  .reel-controls,
-  .project-index {
-    grid-column: 1;
-    grid-row: auto;
-  }
+
 
   .isolux {
     opacity: 0.6;

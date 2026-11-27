@@ -51,7 +51,7 @@ OUT = SITE / "verkefni"
 INDEX = SITE / "index.html"
 
 KENNITALA = re.compile(r"\b\d{6}-?\d{4}\b")
-PREVIEW_WIDTHS = (1600, 3200)  # px; the page picks one through srcset
+PREVIEW_WIDTHS = (800, 1600, 3200)  # px; the page picks one through srcset
 WEBP_QUALITY = 86
 
 # The middle pair of a drawing number (floor_discipline_sheet) names the
@@ -235,6 +235,7 @@ def draft_header(sheets: list[dict]) -> str:
         'summary = ""   # one or two sentences, shown on the project page\n'
         "private = true # a home: the address is removed from published sheets\n"
         'slug = ""      # URL name, required when private (never the address)\n'
+        'cover = ""     # drawing number of the sheet shown on the front page\n'
         "redact = []    # more words to remove from published sheets\n"
     )
 
@@ -271,9 +272,12 @@ def build() -> None:
 
 
 def redact(page: pymupdf.Page, terms: set[str]) -> None:
-    """Cover every occurrence of each term with white and remove its text."""
-    for term in terms:
-        for variant in {term, term.upper(), term.lower(), term.title()}:
+    """Cover every occurrence of each term with white and remove its text.
+
+    Terms go in sorted order: sets iterate in a different order in every
+    Python process, and the order shapes the bytes of the saved PDF."""
+    for term in sorted(terms):
+        for variant in sorted({term, term.upper(), term.lower(), term.title()}):
             for rect in page.search_for(variant):
                 page.add_redact_annot(rect, fill=(1, 1, 1))
     page.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_NONE, graphics=pymupdf.PDF_REDACT_LINE_ART_NONE)
@@ -309,8 +313,10 @@ def publish_sheet(pdf: Path, page_no: int, target: Path, number: str, data: dict
             if left:
                 sys.exit(f"error: {left} still readable in {pdf.name}, page {page_no}")
 
+        # No metadata and no fresh file ID: the same drawing always gives
+        # the same bytes, so a rebuild does not churn the files in git.
         doc.set_metadata({})
-        doc.save(target / f"{number}.pdf", garbage=4, deflate=True, clean=True)
+        doc.save(target / f"{number}.pdf", garbage=4, deflate=True, clean=True, no_new_id=True)
 
         # page.rect is the page as seen (rotation applied), so portrait
         # sheets come out portrait.
@@ -450,55 +456,28 @@ def project_page(slug: str, data: dict, sheets: list[dict]) -> str:
 """
 
 
-def interleave(projects: list) -> list[tuple[str, dict, dict]]:
-    """Every published sheet, taking one from each project in turn, so the
-    first few slides already show several projects."""
-    queues = [[(data["slug"], data, s) for s in sheets] for _, data, sheets in projects]
-    out = []
-    while any(queues):
-        for q in queues:
-            if q:
-                out.append(q.pop(0))
-    return out
-
-
 def write_index(projects: list) -> None:
     if projects:
-        slides = []
-        for i, (slug, data, s) in enumerate(interleave(projects)):
-            slides.append(f"""            <li class="reel-item">
-              <a href="/verkefni/{slug}/#{e(s['number'])}">
-                <span class="sheet-frame">{preview(slug, s, "(max-width: 52rem) 80vw, 40rem", eager=i < 3)}</span>
+        cards = []
+        for i, (_, data, sheets) in enumerate(projects):
+            cover = next((s for s in sheets if s["number"] == data.get("cover")), sheets[0])
+            cards.append(f"""            <li class="reel-item">
+              <a href="/verkefni/{data['slug']}/" draggable="false">
+                <span class="sheet-frame">{preview(data['slug'], cover, "(max-width: 52rem) 70vw, 24rem", eager=i < 3)}</span>
                 <span class="reel-caption">
-                  <span class="project-title">{e(data['title'])}</span>
-                  <span class="reel-sheet">{e(s['number'])}<span class="sep">/</span>{e(s['title'])}</span>
+                  <span class="reel-title">{e(data['title'])}</span>
+                  <span class="reel-year">{years(sheets)}</span>
                 </span>
               </a>
             </li>""")
-        rows = []
-        for _, data, sheets in projects:
-            rows.append(f"""            <li>
-              <a href="/verkefni/{data['slug']}/">
-                <span class="project-title">{e(data['title'])}</span>
-                <span class="index-kind">{e(data.get('kind', ''))}</span>
-                <span class="index-meta">{years(sheets)}</span>
-                <span class="index-meta">{count(len(sheets))}</span>
-              </a>
-            </li>""")
-        total = sum(len(p[2]) for p in projects)
-        block = f"""<div class="reel-controls">
-          <span class="reel-count" aria-live="polite">01 / {total:02d}</span>
-          <button type="button" class="reel-prev" aria-label="Fyrri teikning">←</button>
-          <button type="button" class="reel-next" aria-label="Næsta teikning">→</button>
-        </div>
-        <div class="reel" aria-roledescription="hringekja" aria-label="Teikningar">
-          <ul class="reel-track">
-{chr(10).join(slides)}
-          </ul>
-        </div>
-        <ul class="project-index">
-{chr(10).join(rows)}
-        </ul>"""
+        block = f"""<div class="section-body">
+          <div class="reel" aria-roledescription="hringekja" aria-label="Verkefni">
+            <ul class="reel-track">
+{chr(10).join(cards)}
+            </ul>
+          </div>
+          <div class="reel-ticks" hidden></div>
+        </div>"""
     else:
         block = """<div class="section-body">
           <p class="empty">Teikningasafn er í vinnslu og birtist hér innan skamms.</p>

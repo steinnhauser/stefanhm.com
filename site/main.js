@@ -1,4 +1,4 @@
-// stefanhm.com: the isolux field in the hero and the drawing reel below
+// stefanhm.com: the isolux field in the hero and the project reel below
 // it; the rest of the page is still. No dependencies, and an enhancement
 // only: without JavaScript the reel is a plain horizontal scroller.
 
@@ -229,32 +229,37 @@ function isoluxField(canvas, host) {
   }
 }
 
-/* Drawing reel ---------------------------------------------------------------
-   The front page's strip of drawings glides one sheet to the left every
-   few seconds and fades back to the start after the last. It pauses while
-   the pointer is over it (or it has focus), and then the wheel or the
-   arrow buttons step through it. Touch screens swipe it natively. */
+/* Project reel ---------------------------------------------------------------
+   One drawing per project, in the content column. While nobody is using
+   it, it glides one project to the left every few seconds and fades back
+   to the start after the last. Hovering, focusing or touching it stops
+   that. Then:
+     - the wheel or a trackpad swipe steps project by project,
+     - a mouse can drag it,
+     - clicking a project that is only partly in view brings it in,
+     - the ruler ticks below jump to a project.
+   At either end the wheel scrolls the page again. */
 
-function drawingReel(reel, controls) {
+function projectReel(reel, ticks) {
   const items = [...reel.querySelectorAll(".reel-item")];
-  const count = controls.querySelector(".reel-count");
-  const pad = (n) => String(n).padStart(2, "0");
-  const DELAY = 4200;
+  const DELAY = 4500;
   let timer = 0;
-  let hovering = false;
+  let engaged = false; // pointer over it, focus inside, or a drag
   let visible = false;
   let wheelLock = 0;
 
-  const inset = () => parseFloat(getComputedStyle(reel).scrollPaddingInlineStart) || 0;
-  const atEnd = () => reel.scrollLeft + reel.clientWidth >= reel.scrollWidth - 4;
+  const atStart = () => reel.scrollLeft <= 2;
+  const atEnd = () => reel.scrollLeft + reel.clientWidth >= reel.scrollWidth - 2;
   const current = () => {
-    const x = reel.scrollLeft + inset();
+    if (atEnd()) return items.length - 1;
     let best = 0;
     items.forEach((it, i) => {
-      if (Math.abs(it.offsetLeft - x) < Math.abs(items[best].offsetLeft - x)) best = i;
+      if (Math.abs(it.offsetLeft - reel.scrollLeft) < Math.abs(items[best].offsetLeft - reel.scrollLeft)) best = i;
     });
-    return atEnd() ? items.length - 1 : best;
+    return best;
   };
+  const fullyVisible = (it) =>
+    it.offsetLeft >= reel.scrollLeft - 1 && it.offsetLeft + it.offsetWidth <= reel.scrollLeft + reel.clientWidth + 1;
 
   function show(i) {
     if (i >= items.length || i < 0) {
@@ -262,68 +267,71 @@ function drawingReel(reel, controls) {
       const target = i < 0 ? items.length - 1 : 0;
       reel.classList.add("is-fading");
       setTimeout(() => {
-        reel.scrollTo({ left: items[target].offsetLeft - inset(), behavior: "instant" });
+        reel.scrollTo({ left: items[target].offsetLeft, behavior: "instant" });
         reel.classList.remove("is-fading");
       }, 450);
       return;
     }
-    reel.scrollTo({ left: items[i].offsetLeft - inset(), behavior: reduceMotion ? "instant" : "smooth" });
+    reel.scrollTo({ left: items[i].offsetLeft, behavior: reduceMotion ? "instant" : "smooth" });
   }
   const step = (dir) => show(dir > 0 && atEnd() ? items.length : current() + dir);
 
+  // Ruler ticks: one per project, the current one long and lit.
+  const marks = items.map((it, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("aria-label", `${it.querySelector(".reel-title").textContent} (${i + 1} af ${items.length})`);
+    b.addEventListener("click", () => show(i));
+    ticks.append(b);
+    return b;
+  });
+  ticks.hidden = items.length < 2;
+
+  let queued = false;
+  function update() {
+    queued = false;
+    const i = current();
+    marks.forEach((m, k) => m.toggleAttribute("aria-current", k === i));
+    reel.classList.toggle("at-start", atStart());
+    reel.classList.toggle("at-end", atEnd());
+  }
+  const request = () => {
+    if (!queued) {
+      queued = true;
+      requestAnimationFrame(update);
+    }
+  };
+  reel.addEventListener("scroll", request, { passive: true });
+  addEventListener("resize", request);
+  update();
+
   function schedule() {
     clearTimeout(timer);
-    if (!reduceMotion && visible && !hovering && !document.hidden) {
+    if (!reduceMotion && visible && !engaged && !document.hidden && items.length > 1) {
       timer = setTimeout(() => {
         step(1);
         schedule();
       }, DELAY);
     }
   }
-
-  let queued = false;
-  reel.addEventListener(
-    "scroll",
-    () => {
-      if (queued) return;
-      queued = true;
-      requestAnimationFrame(() => {
-        queued = false;
-        count.textContent = `${pad(current() + 1)} / ${pad(items.length)}`;
-      });
-    },
-    { passive: true },
-  );
-
-  controls.querySelector(".reel-prev").addEventListener("click", () => step(-1));
-  controls.querySelector(".reel-next").addEventListener("click", () => step(1));
-
-  // Hovering pauses the reel and turns the wheel into a sheet-by-sheet
-  // stepper. At either end the wheel scrolls the page again.
-  reel.addEventListener("pointerenter", (e) => {
-    if (e.pointerType === "mouse") {
-      hovering = true;
-      schedule();
-    }
-  });
-  reel.addEventListener("pointerleave", () => {
-    hovering = false;
+  const engage = (on) => {
+    engaged = on;
     schedule();
-  });
-  reel.addEventListener("focusin", () => {
-    hovering = true;
-    schedule();
-  });
-  reel.addEventListener("focusout", () => {
-    hovering = false;
-    schedule();
-  });
+  };
+  for (const el of [reel, ticks]) {
+    el.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && engage(true));
+    el.addEventListener("pointerleave", () => engage(false));
+  }
+  reel.addEventListener("touchstart", () => engage(true), { passive: true });
+  reel.addEventListener("focusin", () => engage(true));
+  reel.addEventListener("focusout", () => engage(false));
+
   reel.addEventListener(
     "wheel",
     (e) => {
       if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; // pinch, or a sideways swipe
       const dir = Math.sign(e.deltaY);
-      if ((dir > 0 && atEnd()) || (dir < 0 && reel.scrollLeft <= 4)) return;
+      if ((dir > 0 && atEnd()) || (dir < 0 && atStart())) return;
       e.preventDefault();
       if (performance.now() < wheelLock) return;
       wheelLock = performance.now() + 380;
@@ -331,6 +339,49 @@ function drawingReel(reel, controls) {
     },
     { passive: false },
   );
+
+  // Dragging with a mouse. Touch screens already swipe natively.
+  let drag = null;
+  reel.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    drag = { x: e.clientX, left: reel.scrollLeft, moved: false, id: e.pointerId };
+  });
+  reel.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x;
+    if (!drag.moved && Math.abs(dx) > 5) {
+      drag.moved = true;
+      reel.setPointerCapture(drag.id);
+      reel.classList.add("is-dragging");
+    }
+    if (drag.moved) reel.scrollLeft = drag.left - dx;
+  });
+  const endDrag = (e) => {
+    if (!drag) return;
+    if (drag.moved) {
+      reel.classList.remove("is-dragging");
+      // Settle on the project the drag was heading for.
+      const dir = Math.sign(drag.x - e.clientX);
+      const i = current();
+      const off = reel.scrollLeft - items[i].offsetLeft;
+      show(dir > 0 && off > 8 ? i + 1 : dir < 0 && off < -8 ? i - 1 : i);
+      // The click that ends a drag is not a click on the project.
+      reel.addEventListener("click", (c) => c.preventDefault(), { capture: true, once: true });
+    }
+    drag = null;
+  };
+  reel.addEventListener("pointerup", endDrag);
+  reel.addEventListener("pointercancel", endDrag);
+
+  // A project only partly in view comes into view on the first click.
+  items.forEach((it, i) => {
+    it.querySelector("a").addEventListener("click", (e) => {
+      if (!fullyVisible(it)) {
+        e.preventDefault();
+        show(i);
+      }
+    });
+  });
 
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
@@ -342,5 +393,5 @@ function drawingReel(reel, controls) {
 const canvas = document.querySelector(".isolux");
 if (canvas) isoluxField(canvas, canvas.parentElement);
 const reel = document.querySelector(".reel");
-const reelControls = document.querySelector(".reel-controls");
-if (reel && reelControls) drawingReel(reel, reelControls);
+const ticks = document.querySelector(".reel-ticks");
+if (reel && ticks) projectReel(reel, ticks);
