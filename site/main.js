@@ -14,7 +14,7 @@ const easeOut = (t) => 1 - Math.pow(1 - t, 3);
    contour lines (isolux lines, as in a DIALux plot) are traced with
    marching squares. The visitor's pointer is one more luminaire. */
 
-function isoluxField(canvas, host) {
+function isoluxField(canvas) {
   const ctx = canvas.getContext("2d");
   const CELL = 6; // grid step, CSS px
   const H = 150; // mounting height, CSS px
@@ -29,7 +29,6 @@ function isoluxField(canvas, host) {
   let w = 0, h = 0, dpr = 1, cols = 0, rows = 0, field;
   let lamps = [];
   let start = performance.now();
-  let dim = 1;
   let frame = 0;
   const pointer = { x: 0, y: 0, tx: 0, ty: 0, cx: 0, cy: 0, on: 0, target: 0 };
 
@@ -84,7 +83,7 @@ function isoluxField(canvas, host) {
           const d2 = dx * dx + dy * dy + H2;
           e += (s.I * H) / (d2 * Math.sqrt(d2));
         }
-        field[j * cols + i] = e * dim;
+        field[j * cols + i] = e;
       }
     }
 
@@ -189,21 +188,26 @@ function isoluxField(canvas, host) {
     if (!frame && onScreen) frame = requestAnimationFrame(tick);
   }
 
-  function onScroll() {
-    // The cursor stays put on screen while the page moves under it.
-    if (pointer.target === 1) {
-      const r = canvas.getBoundingClientRect();
-      pointer.tx = pointer.cx - r.left;
-      pointer.ty = pointer.cy - r.top;
-      kick();
+  // How much the cursor's light counts: fully over the plot, fading to
+  // nothing REACH px below it. Further away it adds nothing at all, so
+  // scrolling there leaves the contours exactly at rest.
+  const REACH = 300;
+  let hasCursor = false;
+  let overHeader = false;
+  function aim() {
+    if (!hasCursor) return;
+    const r = canvas.getBoundingClientRect();
+    const below = pointer.cy - r.bottom;
+    const target = overHeader ? 0 : below <= 0 ? 1 : clamp(1 - below / REACH);
+    if (target === 0 && pointer.target === 0) return; // out of reach: nothing changes
+    pointer.tx = pointer.cx - r.left;
+    pointer.ty = pointer.cy - r.top;
+    if (pointer.on < 0.01) {
+      pointer.x = pointer.tx;
+      pointer.y = pointer.ty;
     }
-    const rect = host.getBoundingClientRect();
-    const passed = clamp(-rect.top / Math.max(rect.height, 1));
-    const next = 1 - 0.85 * passed;
-    if (Math.abs(next - dim) > 0.001 && rect.bottom > 0) {
-      dim = next;
-      kick();
-    }
+    pointer.target = target;
+    kick();
   }
 
   layout();
@@ -218,33 +222,21 @@ function isoluxField(canvas, host) {
   }).observe(canvas);
 
   if (!reduceMotion) {
-    addEventListener("scroll", onScroll, { passive: true });
-    // Follow the cursor anywhere on the page. Its light only switches off
-    // over the header bar; further down it fades with distance, as real
-    // light does, so there is no edge where it pops out.
+    // The cursor is a luminaire wherever it is within reach, except over
+    // the header bar, where it switches off. Scrolling moves the page under
+    // a cursor that stays put, so the reach is checked again then.
+    addEventListener("scroll", aim, { passive: true });
     addEventListener("pointermove", (e) => {
       if (e.pointerType !== "mouse") return;
-      if (e.target.closest?.(".top")) {
-        if (pointer.target !== 0) {
-          pointer.target = 0;
-          kick();
-        }
-        return;
-      }
+      hasCursor = true;
+      overHeader = Boolean(e.target.closest?.(".top"));
       pointer.cx = e.clientX;
       pointer.cy = e.clientY;
-      const r = canvas.getBoundingClientRect();
-      pointer.tx = e.clientX - r.left;
-      pointer.ty = e.clientY - r.top;
-      if (pointer.on < 0.01) {
-        pointer.x = pointer.tx;
-        pointer.y = pointer.ty;
-      }
-      pointer.target = 1;
-      kick();
+      aim();
     });
     // The cursor left the window.
     document.documentElement.addEventListener("pointerleave", () => {
+      hasCursor = false;
       pointer.target = 0;
       kick();
     });
@@ -413,7 +405,7 @@ function projectReel(reel, ticks) {
 }
 
 const canvas = document.querySelector(".isolux");
-if (canvas) isoluxField(canvas, canvas.parentElement);
+if (canvas) isoluxField(canvas);
 const reel = document.querySelector(".reel");
 const ticks = document.querySelector(".reel-ticks");
 if (reel && ticks) projectReel(reel, ticks);
