@@ -2,7 +2,7 @@
    drawing sheet (hairline rules, monospaced labels, a title-block row of
    facts) and from lighting design (an isolux plot in the hero, the
    career timeline as a cable run). One sans and one mono, both IBM Plex,
-   self-hosted. Motion lives in main.js and stops for reduced motion. */
+   self-hosted. The only motion is in the hero (main.js). */
 
 @font-face {
   font-family: "Plex Sans";
@@ -126,18 +126,6 @@ dd {
   justify-content: space-between;
   gap: 2rem;
   height: 3.75rem;
-}
-
-/* Scroll position as a thin line of light along the header's edge. */
-.progress {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 1px;
-  background: var(--accent);
-  transform: scaleX(0);
-  transform-origin: left;
 }
 
 .mark {
@@ -324,8 +312,8 @@ h1 {
   max-width: 34rem;
 }
 
-/* Timeline entries, threaded on a wire like a cable run. main.js sets
-   --fill (how far the wire to the next node is lit) and .lit. */
+/* Timeline entries, threaded on a wire like a cable run. The current
+   position is the one lit node. */
 
 .entries {
   --date: 8.5rem;
@@ -336,7 +324,6 @@ h1 {
 }
 
 .entries li {
-  --fill: 0;
   position: relative;
   display: grid;
   grid-template-columns: var(--date) 1fr;
@@ -356,9 +343,7 @@ h1 {
   top: var(--node-y);
   bottom: calc(-1 * var(--node-y));
   width: 1px;
-  background:
-    linear-gradient(var(--accent), var(--accent)) top / 1px calc(var(--fill) * 100%) no-repeat,
-    var(--rule);
+  background: var(--rule);
 }
 
 .entries li:last-child::before {
@@ -376,29 +361,18 @@ h1 {
   border-radius: 50%;
   border: 1px solid var(--ink-3);
   background: var(--paper);
-  transition:
-    background 0.5s,
-    border-color 0.5s,
-    box-shadow 0.8s;
 }
 
-.entries li.lit::after {
+#ferill .entries li:first-child::after {
   border-color: var(--accent);
   background: var(--accent);
-  box-shadow:
-    0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent),
-    0 0 18px 2px color-mix(in srgb, var(--accent) 45%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
 .when {
   color: var(--ink-3);
   padding-top: 0.2rem;
   white-space: nowrap;
-  transition: color 0.5s;
-}
-
-.entries li.lit .when {
-  color: var(--ink-2);
 }
 
 .entries h3 {
@@ -417,6 +391,158 @@ h1 {
 .entries p {
   color: var(--ink-2);
   max-width: 38rem;
+}
+
+/* Projects on the front page: each a drawing sheet on the table. */
+
+.projects {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 3rem 2rem;
+}
+
+.projects a {
+  display: block;
+  text-decoration: none;
+}
+
+.sheet-frame {
+  display: block;
+  background: #fff;
+  outline: 1px solid var(--rule);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px -18px rgb(0 0 0 / 0.18);
+  transition:
+    transform 0.5s var(--ease),
+    box-shadow 0.5s var(--ease),
+    outline-color 0.5s;
+}
+
+.sheet-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+a.sheet-frame:hover,
+a:hover > .sheet-frame {
+  transform: translateY(-3px);
+  outline-color: var(--ink-3);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 22px 44px -20px rgb(0 0 0 / 0.28);
+}
+
+.project-title {
+  display: block;
+  margin-top: 1.25rem;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.project-meta {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--ink-3);
+  font-size: 0.9375rem;
+}
+
+/* Project page */
+
+.project-intro {
+  padding: clamp(3rem, 7vw, 5rem) 0 clamp(3rem, 6vw, 4.5rem);
+}
+
+.back {
+  display: inline-block;
+  margin-bottom: clamp(2.5rem, 6vw, 4rem);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+
+.back::before {
+  content: "← ";
+}
+
+.back:hover {
+  color: var(--ink);
+}
+
+.project-intro h1 {
+  font-size: clamp(2.25rem, 5.5vw, 4rem);
+  max-width: none;
+}
+
+.project-intro .facts {
+  grid-template-columns: repeat(5, 1fr);
+  margin-top: clamp(2.5rem, 6vw, 4rem);
+}
+
+.sheets {
+  display: grid;
+  gap: clamp(3.5rem, 7vw, 6rem);
+  padding: clamp(1rem, 3vw, 2rem) 0 clamp(3rem, 6vw, 5rem);
+}
+
+.sheet {
+  margin: 0;
+  scroll-margin-top: 6rem;
+}
+
+.sheet .sheet-frame {
+  cursor: zoom-in;
+}
+
+.sheet figcaption {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr auto auto;
+  align-items: baseline;
+  gap: 0.25rem 2rem;
+  padding-top: 1.25rem;
+}
+
+.sheet-number,
+.sheet-meta,
+.sheet-pdf {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sheet-number {
+  color: var(--accent);
+}
+
+.sheet-title {
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.sheet-meta {
+  color: var(--ink-3);
+}
+
+.sheet-pdf {
+  color: var(--ink-2);
+  text-decoration: none;
+}
+
+.sheet-pdf::after {
+  content: " ↗";
+}
+
+.sheet-pdf:hover {
+  color: var(--ink);
+}
+
+.credit {
+  padding-bottom: clamp(3rem, 6vw, 4.5rem);
+  color: var(--ink-3);
+  font-size: 0.875rem;
 }
 
 /* Contact */
@@ -473,19 +599,6 @@ h1 {
   }
 }
 
-.reveal {
-  opacity: 0;
-  transform: translateY(16px);
-  transition:
-    opacity 0.9s var(--ease),
-    transform 0.9s var(--ease);
-}
-
-.reveal.in {
-  opacity: 1;
-  transform: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -497,18 +610,52 @@ h1 {
     animation: none !important;
     transition: none !important;
   }
+
+  a:hover > .sheet-frame,
+  a.sheet-frame:hover {
+    transform: none;
+  }
 }
 
 /* Small screens */
 
 @media (max-width: 52rem) {
-  .facts {
+  .facts,
+  .project-intro .facts {
     grid-template-columns: 1fr 1fr;
   }
 
-  .facts > div:nth-child(3) {
+  .facts > div:nth-child(odd) {
     padding-left: 0;
     border-left: 0;
+  }
+
+  .projects {
+    grid-template-columns: 1fr;
+  }
+
+  .sheet figcaption {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      "num pdf"
+      "title title"
+      "meta meta";
+  }
+
+  .sheet-number {
+    grid-area: num;
+  }
+
+  .sheet-title {
+    grid-area: title;
+  }
+
+  .sheet-meta {
+    grid-area: meta;
+  }
+
+  .sheet-pdf {
+    grid-area: pdf;
   }
 
   .facts > div:nth-child(n + 3) {

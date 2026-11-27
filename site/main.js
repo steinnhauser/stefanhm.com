@@ -1,6 +1,6 @@
-// stefanhm.com: the isolux field in the hero, the career "cable run" and
-// gentle reveals on scroll. No dependencies. Everything here is an
-// enhancement: without JavaScript the page is complete, just still.
+// stefanhm.com: the isolux field in the hero. Motion stays in the hero;
+// the rest of the page is still. No dependencies, and an enhancement
+// only: without JavaScript the page is complete.
 
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
@@ -17,11 +17,11 @@ const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 function isoluxField(canvas, host) {
   const ctx = canvas.getContext("2d");
   const CELL = 6; // grid step, CSS px
-  const H = 95; // mounting height, CSS px
+  const H = 150; // mounting height, CSS px
   const H2 = H * H;
-  const PEAK = 850; // lux directly below a lone luminaire
-  const LEVELS = [25, 50, 100, 150, 200, 300, 400, 500, 600, 750, 900];
-  const KEY_LEVEL = 400; // drawn in the accent colour
+  const PEAK = 560; // lux directly below a lone luminaire
+  const LEVELS = [60, 120, 200, 300, 450, 650];
+  const KEY_LEVEL = 300; // drawn in the accent colour
   const style = getComputedStyle(document.documentElement);
   const ink = style.getPropertyValue("--ink").trim() || "#16171a";
   const accent = style.getPropertyValue("--accent").trim() || "#d97a1f";
@@ -98,7 +98,7 @@ function isoluxField(canvas, host) {
       traceContour(level);
       const isKey = level === KEY_LEVEL;
       ctx.strokeStyle = isKey ? accent : ink;
-      ctx.globalAlpha = isKey ? 0.85 : 0.12 + 0.04 * n;
+      ctx.globalAlpha = isKey ? 0.85 : 0.16 + 0.05 * n;
       ctx.stroke();
     });
 
@@ -218,90 +218,5 @@ function isoluxField(canvas, host) {
   }
 }
 
-/* Cable run --------------------------------------------------------------
-   Each timeline list has a wire through its nodes. As the reading line
-   (60% down the window) passes a node, the node lights up and the wire
-   to the next node fills. */
-
-function cableRuns(lists) {
-  let queued = false;
-
-  function update() {
-    queued = false;
-    const line = innerHeight * 0.6;
-    lists.forEach((list) => {
-      const items = [...list.children];
-      const tops = items.map((li) => li.getBoundingClientRect().top);
-      items.forEach((li, i) => {
-        const next = tops[i + 1];
-        const fill = next === undefined ? 0 : clamp((line - tops[i]) / (next - tops[i]));
-        li.style.setProperty("--fill", fill.toFixed(3));
-        li.classList.toggle("lit", line >= tops[i]);
-      });
-    });
-  }
-
-  const request = () => {
-    if (!queued) {
-      queued = true;
-      requestAnimationFrame(update);
-    }
-  };
-  addEventListener("scroll", request, { passive: true });
-  addEventListener("resize", request);
-  update();
-}
-
-/* Scroll progress in the header, like a dimmer fader. */
-
-function progressBar(bar) {
-  let queued = false;
-  const update = () => {
-    queued = false;
-    const max = document.documentElement.scrollHeight - innerHeight;
-    bar.style.transform = `scaleX(${max > 0 ? clamp(scrollY / max) : 0})`;
-  };
-  addEventListener(
-    "scroll",
-    () => {
-      if (!queued) {
-        queued = true;
-        requestAnimationFrame(update);
-      }
-    },
-    { passive: true },
-  );
-  update();
-}
-
-/* Reveals: content below the fold rises in once, the first time it is
-   seen. Items in the same list follow each other by a beat. */
-
-function reveals(elements) {
-  const io = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        entry.target.classList.add("in");
-        io.unobserve(entry.target);
-      });
-    },
-    { rootMargin: "0px 0px -8% 0px" },
-  );
-  elements.forEach((el) => {
-    if (el.getBoundingClientRect().top < innerHeight) return; // already in view
-    const siblings = [...el.parentElement.children];
-    el.style.transitionDelay = `${Math.min(siblings.indexOf(el), 4) * 70}ms`;
-    el.classList.add("reveal");
-    io.observe(el);
-  });
-}
-
 const canvas = document.querySelector(".isolux");
 if (canvas) isoluxField(canvas, canvas.parentElement);
-cableRuns(document.querySelectorAll(".entries"));
-const bar = document.querySelector(".progress");
-if (bar) progressBar(bar);
-if (!reduceMotion) {
-  reveals(document.querySelectorAll(".section-head, .entries > li, .empty, .contact > *"));
-}
