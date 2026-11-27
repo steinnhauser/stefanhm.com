@@ -651,8 +651,21 @@ a:hover > .sheet-frame {
   text-decoration: none;
 }
 
+/* A thin wedge, drawn as two hairlines meeting at a point. */
 .back::before {
-  content: "← ";
+  content: "";
+  display: inline-block;
+  width: 0.4em;
+  height: 0.4em;
+  margin-right: 0.7em;
+  border-left: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  transform: translateY(-0.12em) rotate(45deg);
+  transition: transform 0.3s var(--ease);
+}
+
+.back:hover::before {
+  transform: translate(-0.2em, -0.12em) rotate(45deg);
 }
 
 .back:hover {

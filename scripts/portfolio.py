@@ -291,14 +291,15 @@ def build() -> None:
 
 
 def redact(page: pymupdf.Page, terms: set[str]) -> None:
-    """Cover every occurrence of each term with white and remove its text.
+    """Black out every occurrence of each term and remove its text. The bar
+    is visible on purpose: it shows that something was taken out.
 
     Terms go in sorted order: sets iterate in a different order in every
     Python process, and the order shapes the bytes of the saved PDF."""
     for term in sorted(terms):
         for variant in sorted({term, term.upper(), term.lower(), term.title()}):
             for rect in page.search_for(variant):
-                page.add_redact_annot(rect, fill=(1, 1, 1))
+                page.add_redact_annot(rect, fill=(0, 0, 0))
     page.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_NONE, graphics=pymupdf.PDF_REDACT_LINE_ART_NONE)
 
 
